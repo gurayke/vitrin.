@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A0A0B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="vitrin." />
+  <title>vitrin. — Minimalist Web Keşif Arşivi</title>
+
+  <!-- Supabase JS v2 SDK (Bulut Senkronizasyonu için) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0A0A0B',
+            surface: '#111113',
+            surfaceHover: '#161619',
+            hairline: '#1E1E22',
+            hairlineHover: '#2E2E34',
+            ink: '#F4F4F5',
+            muted: '#71717A',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Temel Sayfa Stilleri */
+    html, body {
+      background-color: #0A0A0B;
+      color: #F4F4F5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* İnce Özel Kaydırma Çubuğu */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0A0B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #222226;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #36363C;
+    }
+
+    /* Yatay Filtre Şeridinde Kaydırma Çubuğunu Gizle */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Görsel Yükleme Shimmer Efekti */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 0.85; }
+    }
+    .skeleton-pulse {
+      animation: subtlePulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Modal Açılış Geçişi */
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-modal {
+      animation: modalFadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-zinc-200 selection:text-zinc-950">
+
+  <!-- ===================================================================== -->
+  <!-- ANA KONTEYNER (max-w-7xl mx-auto px-6 py-8)                           -->
+  <!-- ===================================================================== -->
+  <div class="w-full max-w-7xl mx-auto px-5 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col">
+
+    <!-- ÜST BAŞLIK ÇUBUĞU (Top Header) -->
+    <header class="flex items-center justify-between gap-4 pb-6 border-b border-[#1E1E22]">
+      <!-- Sol: Minimal Logo, Bulut Durum Noktası & Site Sayacı -->
+      <div class="flex items-center gap-3">
+        <button
+          id="logoResetBtn"
+          type="button"
+          class="text-[20px] font-semibold tracking-tight text-[#F4F4F5] hover:opacity-80 transition-opacity focus:outline-none"
+          title="Tüm vitrini göster"
+        >
+          vitrin<span class="text-zinc-400">.</span>
+        </button>
+
+        <!-- Canlı Senkronizasyon & Site Sayacı Göstergesi -->
+        <button
+          id="headerStatusTrigger"
+          type="button"
+          class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] text-[11px] font-mono text-[#71717A] hover:text-[#A1A1AA] transition-colors"
+          title="Bulut Eşitleme Durumu: Yalnızca Yerel"
+        >
+          <span id="cloudStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#52525B] transition-colors"></span>
+          <span id="headerSiteCount">6 site</span>
+        </button>
+      </div>
+
+      <!-- Sağ: Minimal Aksiyon Tetikleyicileri & Klavye Kısayol İpuçları -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <!-- Ara Butonu ("/") -->
+        <button
+          id="openSearchBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+          title="Hızlı Arama (/)"
+        >
+          <svg class="w-3.5 h-3.5 text-[#71717A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Ara</span>
+          <kbd class="hidden sm:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0A0A0B] border border-[#1E1E22] text-[#71717A]">/</kbd>
+        </button>
+
+        <!-- Rastgele Keşif Butonu ("R") -->
+        <button
+          id="openRandomBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#F4F4F5] transition-colors"
+          title="Rastgele Keşfet (R)"
+        >
+          <svg class="w-3.5 h-3.5 text-[#A1A1AA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span class="hidden sm:inline">Rastgele</span>
+          <kbd class="hidden md:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0A0A0B] border border-[#1E1E22] text-[#71717A]">R</kbd>
+        </button>
+
+        <!-- Birincil "+ Ekle" Butonu ("N") -->
+        <button
+          id="openAddBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors"
+          title="Yeni Site Ekle (N)"
+        >
+          <span>+ Ekle</span>
+          <kbd class="hidden sm:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/10 text-[#3F3F46]">N</kbd>
+        </button>
+
+        <!-- Ayarlar & Bulut Eşitleme Butonu ("⚙") -->
+        <button
+          id="openToolsBtn"
+          type="button"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+          title="Ayarlar, Bulut Eşitleme & Yedek"
+          aria-label="Ayarlar"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- FİLTRE SATIRI (Tümü, Kategoriler, İncelenmedi + Canlı Sayaç) -->
+    <nav id="filterBar" aria-label="Vitrin Filtreleri" class="py-5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <!-- JS ile dinamik oluşturulacak -->
+    </nav>
+
+    <!-- ANA 3 SÜTUNLU DUYARLI IZGARA (grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7) -->
+    <main class="flex-1 pt-2 pb-12">
+      <section
+        id="sitesGrid"
+        aria-label="Kaydedilen Siteler"
+        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"
+      >
+        <!-- Kartlar JS ile buraya render edilecek -->
+      </section>
+
+      <!-- Boş Durum Ekranı -->
+      <div id="emptyState" class="hidden py-24 text-center">
+        <p id="emptyTitle" class="text-[15px] font-medium text-[#F4F4F5] mb-1.5">Bu görünümde henüz site yok.</p>
+        <p id="emptySubtitle" class="text-[13px] text-[#71717A] mb-6">Yeni bir site ekleyebilir veya tüm koleksiyonuna dönebilirsin.</p>
+        <button
+          id="emptyResetBtn"
+          type="button"
+          class="px-4 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#F4F4F5] transition-colors"
+        >
+          Tümünü Göster
+        </button>
+      </div>
+    </main>
+
+    <!-- MİNİMAL ALT BİLGİ -->
+    <footer class="pt-6 border-t border-[#1E1E22] flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#71717A]">
+      <div class="font-mono flex items-center gap-3">
+        <span id="archiveStatsText">6 site · 2 incelenmedi</span>
+      </div>
+      <div class="hidden md:flex items-center gap-4 font-mono text-[11px] text-[#52525B]">
+        <span><kbd class="px-1.5 py-0.5 rounded bg-[#111113] border border-[#1E1E22] text-[#A1A1AA]">/</kbd> Ara</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-[#111113] border border-[#1E1E22] text-[#A1A1AA]">N</kbd> Ekle</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-[#111113] border border-[#1E1E22] text-[#A1A1AA]">R</kbd> Rastgele</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: YENİ SİTE EKLE ("+ Ekle" / "N") — OTOMATİK METADATA ÇEKME    -->
+  <!-- ===================================================================== -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="addModalHeading">
+    <div class="animate-modal w-full max-w-[520px] bg-[#111113] border border-[#1E1E22] rounded-xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="addModalHeading" class="text-[16px] font-semibold text-[#F4F4F5] tracking-tight">Yeni Site Ekle</h2>
+        <button type="button" data-close-modal="addModal" class="text-[#71717A] hover:text-[#F4F4F5] p-1.5 rounded-lg transition-colors" aria-label="Kapat">
+          ✕
+        </button>
+      </div>
+
+      <form id="addSiteForm" class="space-y-4" novalidate>
+        <!-- URL Alanı -->
+        <div>
+          <label for="addUrlInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1.5">Site Adresi (URL)</label>
+          <input
+            id="addUrlInput"
+            type="url"
+            required
+            autocomplete="off"
+            placeholder="https://ornek.com"
+            class="w-full bg-[#0A0A0B] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2.5 text-[13px] font-mono text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+          />
+          <p id="addUrlError" class="hidden mt-1.5 text-[12px] text-rose-400">Geçerli bir web adresi girmelisin (ör. https://godly.website).</p>
+        </div>
+
+        <!-- Canlı 16:10 Önizleme Kartı -->
+        <div id="addPreviewWrapper" class="hidden rounded-lg overflow-hidden border border-[#1E1E22] bg-[#0A0A0B]">
+          <div class="relative aspect-[16/10] w-full bg-[#0D0D10] overflow-hidden">
+            <img id="addPreviewImg" src="" alt="Önizleme" class="w-full h-full object-cover object-top" />
+            <div id="metaFetchBadge" class="hidden absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0A0A0B]/90 border border-[#27272A] text-[11px] font-mono text-[#A1A1AA]">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+              <span>Bilgiler çekiliyor...</span>
+            </div>
+          </div>
+          <div class="px-3 py-2 border-t border-[#1E1E22] flex items-center gap-2 text-[11px] font-mono text-[#71717A]">
+            <img id="addPreviewFavicon" src="" alt="" class="w-3.5 h-3.5 rounded-[3px] shrink-0" />
+            <span id="addPreviewDomain" class="truncate">ornek.com</span>
+          </div>
+        </div>
+
+        <!-- Otomatik Doldurulan Başlık -->
+        <div>
+          <label for="addTitleInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1.5">Site Başlığı</label>
+          <input
+            id="addTitleInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Link yapıştırınca otomatik dolar"
+            class="w-full bg-[#0A0A0B] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+          />
+        </div>
+
+        <!-- Kategori Seçimi / Yeni Etiket -->
+        <div>
+          <label for="addCategoryInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1.5">Kategori</label>
+          <input
+            id="addCategoryInput"
+            type="text"
+            list="categorySuggestions"
+            autocomplete="off"
+            placeholder="Tasarım, Yapay Zeka, Araçlar..."
+            class="w-full bg-[#0A0A0B] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+          />
+          <datalist id="categorySuggestions"></datalist>
+        </div>
+
+        <!-- Tek Satırlık Kişisel Not + Otomatik Açıklama Önerisi -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="addNoteInput" class="text-[12px] font-medium text-[#A1A1AA]">Kişisel Not <span class="text-[#52525B] font-normal">(İsteğe bağlı)</span></label>
+            <button
+              id="applyMetaDescBtn"
+              type="button"
+              class="hidden text-[11px] font-mono text-[#A1A1AA] hover:text-[#F4F4F5] underline transition-colors"
+            >
+              Site özetini nota ekle
+            </button>
+          </div>
+          <input
+            id="addNoteInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Neden ilgini çekti?"
+            class="w-full bg-[#0A0A0B] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+          />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            data-close-modal="addModal"
+            class="px-4 py-2 rounded-lg bg-[#0A0A0B] hover:bg-[#161619] border border-[#1E1E22] text-[13px] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors"
+          >
+            Vitrine Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: KOMUT ARAMA PALETİ ("/" veya "Cmd/Ctrl+K")                   -->
+  <!-- ===================================================================== -->
+  <div id="searchModal" class="hidden fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Hızlı Arama">
+    <div class="animate-modal w-full max-w-[580px] bg-[#111113] border border-[#1E1E22] rounded-xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3.5 border-b border-[#1E1E22] flex items-center gap-3">
+        <svg class="w-4 h-4 text-[#71717A] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="commandSearchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Site adı, domain, kategori veya notlarda ara..."
+          class="flex-1 bg-transparent text-[14px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none"
+        />
+        <span id="commandResultCount" class="text-[11px] font-mono text-[#71717A] shrink-0">0 sonuç</span>
+      </div>
+
+      <div id="commandSearchResults" class="max-h-[380px] overflow-y-auto divide-y divide-[#1E1E22]/60">
+        <!-- JS ile render edilir -->
+      </div>
+
+      <div class="px-4 py-2.5 bg-[#0A0A0B] border-t border-[#1E1E22] flex items-center justify-between text-[11px] font-mono text-[#52525B]">
+        <span>↑↓ Gezin · ↵ Detay · Shift+↵ Siteye Git</span>
+        <span>ESC Kapat</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: RASTGELE KEŞİF & ÖNERİ MODU ("Rastgele" / "R")               -->
+  <!-- ===================================================================== -->
+  <div id="randomModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="randomCardTitle">
+    <div class="animate-modal w-full max-w-[580px] bg-[#111113] border border-[#1E1E22] rounded-xl overflow-hidden shadow-2xl">
+      <!-- Üst Anahtar: Kendi Arşivim vs Yeni Keşfet -->
+      <div class="px-5 py-3.5 border-b border-[#1E1E22] flex items-center justify-between gap-3">
+        <div class="inline-flex p-0.5 rounded-lg bg-[#0A0A0B] border border-[#1E1E22]" role="tablist">
+          <button
+            id="modeArchiveBtn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="px-3 py-1 rounded-md text-[12px] font-medium bg-[#1E1E22] text-[#F4F4F5] transition-colors"
+          >
+            Kendi Arşivim
+          </button>
+          <button
+            id="modeDiscoverBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="px-3 py-1 rounded-md text-[12px] font-medium text-[#71717A] hover:text-[#F4F4F5] transition-colors"
+          >
+            Yeni Keşfet
+          </button>
+        </div>
+
+        <button type="button" data-close-modal="randomModal" class="text-[#71717A] hover:text-[#F4F4F5] p-1.5 rounded-lg transition-colors" aria-label="Kapat">
+          ✕
+        </button>
+      </div>
+
+      <!-- 16:10 Site Önizlemesi -->
+      <a id="randomPreviewLink" href="#" target="_blank" rel="noopener noreferrer" class="block relative aspect-[16/10] w-full bg-[#0A0A0B] overflow-hidden border-b border-[#1E1E22] group">
+        <img id="randomPreviewImg" src="" alt="" class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]" />
+        <div id="randomMatchBanner" class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#0A0A0B]/90 backdrop-blur-md border border-[#27272A] text-[11px] font-mono text-[#D4D4D8]">
+          Koleksiyonuna benzer
+        </div>
+      </a>
+
+      <!-- Kart İçeriği -->
+      <div class="p-6">
+        <div class="flex items-center gap-2 text-[12px] font-mono text-[#71717A] mb-2">
+          <img id="randomFavicon" src="" alt="" class="w-4 h-4 rounded-[3px] shrink-0" />
+          <span id="randomDomain">ornek.com</span>
+          <span>·</span>
+          <span id="randomCategory">Tasarım</span>
+        </div>
+
+        <h2 id="randomCardTitle" class="text-[19px] font-semibold text-[#F4F4F5] tracking-tight mb-2">Site Başlığı</h2>
+        <p id="randomDescription" class="text-[13px] text-[#A1A1AA] leading-relaxed mb-6 min-h-[20px]">Açıklama</p>
+
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <button
+            id="randomNextBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-lg bg-[#0A0A0B] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#F4F4F5] transition-colors"
+          >
+            <span id="randomNextLabel">Sıradaki →</span>
+          </button>
+
+          <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+            <button
+              id="randomSaveRecBtn"
+              type="button"
+              class="hidden px-4 py-2.5 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors"
+            >
+              + Vitrine Ekle
+            </button>
+
+            <a
+              id="randomVisitBtn"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors"
+            >
+              <span>Siteye Git</span>
+              <span>↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: KART DETAY & HIZLI DÜZENLEME MODALI                          -->
+  <!-- ===================================================================== -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Site Detayı">
+    <div class="animate-modal w-full max-w-[580px] bg-[#111113] border border-[#1E1E22] rounded-xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <!-- Üst Aksiyon Şeridi -->
+      <div class="px-5 py-3 border-b border-[#1E1E22] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <button
+            id="detailPinBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0A0A0B] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="17" x2="12" y2="22"></line>
+              <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path>
+            </svg>
+            <span id="detailPinLabel">Sabitle</span>
+          </button>
+
+          <button
+            id="detailUnreadBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0A0A0B] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+          >
+            <span id="detailUnreadDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="detailUnreadLabel">İncelenmedi</span>
+          </button>
+        </div>
+
+        <button type="button" data-close-modal="detailModal" class="text-[#71717A] hover:text-[#F4F4F5] p-1.5 rounded-lg transition-colors" aria-label="Kapat">
+          ✕
+        </button>
+      </div>
+
+      <!-- Kaydırılabilir İçerik -->
+      <div class="overflow-y-auto">
+        <a id="detailPreviewLink" href="#" target="_blank" rel="noopener noreferrer" class="block aspect-[16/10] w-full bg-[#0A0A0B] overflow-hidden border-b border-[#1E1E22] group">
+          <img id="detailPreviewImg" src="" alt="" class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]" />
+        </a>
+
+        <div class="p-6 space-y-5">
+          <!-- Domain & Otomatik Kaydedildi Göstergesi -->
+          <div class="flex items-center justify-between gap-2 text-[12px] font-mono text-[#71717A]">
+            <div class="flex items-center gap-2 min-w-0">
+              <img id="detailFavicon" src="" alt="" class="w-4 h-4 rounded-[3px] shrink-0" />
+              <span id="detailDomainText" class="truncate">ornek.com</span>
+            </div>
+            <span id="detailSavedBadge" class="text-emerald-400 opacity-0 transition-opacity">Kaydedildi</span>
+          </div>
+
+          <!-- Düzenlenebilir Başlık -->
+          <div>
+            <label for="detailTitleInput" class="block text-[11px] font-mono text-[#52525B] uppercase tracking-wider mb-1">Başlık</label>
+            <input
+              id="detailTitleInput"
+              type="text"
+              class="w-full bg-transparent border-b border-[#1E1E22] focus:border-[#3F3F46] pb-1.5 text-[18px] font-semibold text-[#F4F4F5] focus:outline-none transition-colors"
+            />
+          </div>
+
+          <!-- Kategori Hapları -->
+          <div>
+            <span class="block text-[11px] font-mono text-[#52525B] uppercase tracking-wider mb-2">Kategori</span>
+            <div id="detailCategoryPills" class="flex flex-wrap gap-1.5">
+              <!-- JS ile doldurulur -->
+            </div>
+          </div>
+
+          <!-- Kişisel Not -->
+          <div>
+            <label for="detailNoteInput" class="block text-[11px] font-mono text-[#52525B] uppercase tracking-wider mb-1.5">Kişisel Not</label>
+            <textarea
+              id="detailNoteInput"
+              rows="2"
+              placeholder="Bu siteyle ilgili kısa bir not ekle..."
+              class="w-full bg-[#0A0A0B] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none resize-none transition-colors"
+            ></textarea>
+          </div>
+
+          <!-- Alt Silme & Siteye Git -->
+          <div class="pt-2 flex items-center justify-between gap-3">
+            <button
+              id="detailDeleteBtn"
+              type="button"
+              class="text-[12px] text-[#71717A] hover:text-rose-400 py-2 px-2 rounded-lg transition-colors"
+            >
+              Vitrinden Sil
+            </button>
+
+            <a
+              id="detailVisitBtn"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors"
+            >
+              <span>Siteye Git</span>
+              <span>↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: AYARLAR — BULUT (SUPABASE), KISAYOL & BAKIM ("⚙")            -->
+  <!-- ===================================================================== -->
+  <div id="toolsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="toolsModalHeading">
+    <div class="animate-modal w-full max-w-[620px] bg-[#111113] border border-[#1E1E22] rounded-xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+
+      <!-- Üst Başlık ve 3 Sekmeli Navigasyon -->
+      <div class="px-6 pt-5 pb-0 border-b border-[#1E1E22] shrink-0">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="toolsModalHeading" class="text-[16px] font-semibold text-[#F4F4F5] tracking-tight">Ayarlar</h2>
+          <button type="button" data-close-modal="toolsModal" class="text-[#71717A] hover:text-[#F4F4F5] p-1.5 rounded-lg transition-colors" aria-label="Kapat">
+            ✕
+          </button>
+        </div>
+
+        <div class="flex items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar" role="tablist">
+          <button
+            id="tabCloudToolsBtn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="pb-3 text-[13px] font-medium text-[#F4F4F5] border-b-2 border-[#F4F4F5] whitespace-nowrap transition-colors"
+          >
+            Bulut (Supabase)
+          </button>
+          <button
+            id="tabShareToolsBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="pb-3 text-[13px] font-medium text-[#71717A] hover:text-[#F4F4F5] border-b-2 border-transparent whitespace-nowrap transition-colors"
+          >
+            Kısayol & Mobil
+          </button>
+          <button
+            id="tabHealthToolsBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="pb-3 text-[13px] font-medium text-[#71717A] hover:text-[#F4F4F5] border-b-2 border-transparent whitespace-nowrap transition-colors"
+          >
+            Bakım & Yedek
+          </button>
+        </div>
+      </div>
+
+      <!-- Sekme İçerikleri -->
+      <div class="p-6 overflow-y-auto space-y-5">
+
+        <!-- SEKME 1: BULUT (SUPABASE) SENKRONİZASYONU -->
+        <div id="tabCloudPanel" class="space-y-4">
+          <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-[14px] font-medium text-[#F4F4F5]">Telefon ↔ Bilgisayar Bulut Eşitleme</h3>
+                <p class="text-[12px] text-[#71717A] mt-0.5 leading-relaxed">
+                  Ücretsiz <span class="text-[#A1A1AA]">Supabase</span> projenin bilgilerini bir kez gir; giriş ekranı veya şifre olmadan tüm cihazların otomatik eşitlensin.
+                </p>
+              </div>
+              <button
+                id="copySqlBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[11px] font-mono text-[#F4F4F5] transition-colors shrink-0"
+                title="Supabase SQL Editor için tablo oluşturma kodunu kopyala"
+              >
+                <span>SQL Kodunu Kopyala</span>
+              </button>
+            </div>
+
+            <!-- Bağlantı Durum Kutusu -->
+            <div id="sbStatusBox" class="px-3.5 py-2.5 rounded-lg bg-[#111113] border border-[#1E1E22] flex items-center justify-between gap-2 text-[12px]">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="sbStatusDot" class="w-2 h-2 rounded-full bg-[#52525B] shrink-0"></span>
+                <span id="sbStatusText" class="text-[#A1A1AA]">Bağlı değil — veriler yalnızca bu tarayıcıda tutuluyor.</span>
+              </div>
+              <span id="sbLastSyncText" class="text-[11px] font-mono text-[#52525B] shrink-0"></span>
+            </div>
+
+            <!-- Form Alanları -->
+            <div class="space-y-3">
+              <div>
+                <label for="sbUrlInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1">Supabase Project URL</label>
+                <input
+                  id="sbUrlInput"
+                  type="url"
+                  autocomplete="off"
+                  placeholder="https://proje-kimligin.supabase.co"
+                  class="w-full bg-[#111113] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2 text-[12px] font-mono text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+                />
+              </div>
+
+              <div>
+                <label for="sbKeyInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1">Anon Public Key</label>
+                <input
+                  id="sbKeyInput"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  class="w-full bg-[#111113] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2 text-[12px] font-mono text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+                />
+              </div>
+
+              <div>
+                <label for="sbCollectionInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1">Koleksiyon Anahtarı <span class="text-[#52525B] font-normal">(Sana özel gizli parola)</span></label>
+                <input
+                  id="sbCollectionInput"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="ör. vitrin-ozel-arsiv"
+                  class="w-full bg-[#111113] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2 text-[12px] font-mono text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+                />
+                <p class="text-[11px] text-[#52525B] mt-1">Hem telefonunda hem bilgisayarında aynı Koleksiyon Anahtarını yazdığında aynı vitrini görürsün.</p>
+              </div>
+            </div>
+
+            <!-- Eylem Butonları -->
+            <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2">
+                <button
+                  id="sbConnectBtn"
+                  type="button"
+                  class="px-4 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[12px] font-medium transition-colors"
+                >
+                  Bağlan ve Eşitle
+                </button>
+                <button
+                  id="sbSyncNowBtn"
+                  type="button"
+                  class="hidden px-3.5 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#F4F4F5] transition-colors"
+                >
+                  Şimdi Eşitle
+                </button>
+              </div>
+
+              <button
+                id="sbDisconnectBtn"
+                type="button"
+                class="hidden px-3 py-2 rounded-lg text-[12px] text-[#71717A] hover:text-rose-400 transition-colors"
+              >
+                Bağlantıyı Kes
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Adımlı Kısa Kurulum Rehberi -->
+          <div class="px-4 py-3 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] text-[12px] text-[#71717A] space-y-1.5">
+            <p class="font-medium text-[#A1A1AA]">İlk Kurulum (1 Dakika):</p>
+            <ol class="list-decimal list-inside space-y-1">
+              <li><span class="text-[#D4D4D8]">supabase.com</span> üzerinde ücretsiz yeni bir proje aç.</li>
+              <li>Sol menüden <span class="font-mono text-[#D4D4D8]">SQL Editor</span>'e gir, yukarıdaki <span class="text-[#D4D4D8]">SQL Kodunu Kopyala</span> düğmesiyle aldığın kodu yapıştırıp <span class="font-mono text-[#D4D4D8]">Run</span>'a bas.</li>
+              <li><span class="font-mono text-[#D4D4D8]">Project Settings → API</span> altındaki <span class="text-[#D4D4D8]">Project URL</span> ve <span class="text-[#D4D4D8]">anon public</span> anahtarını yukarı yapıştır.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- SEKME 2: KISAYOL & MOBİL PAYLAŞIM -->
+        <div id="tabSharePanel" class="hidden space-y-5">
+          <!-- 1. Tarayıcı Kısayolu (Bookmarklet) -->
+          <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] space-y-3">
+            <div>
+              <h3 class="text-[14px] font-medium text-[#F4F4F5]">1. Tarayıcı Kısayolu (Bookmarklet)</h3>
+              <p class="text-[12px] text-[#71717A] mt-0.5 leading-relaxed">
+                Aşağıdaki <strong class="text-[#A1A1AA]">+ Vitrine At</strong> düğmesini tarayıcının yer imleri çubuğuna sürükle. Gezdiğin herhangi bir sitede bu düğmeye bastığında sayfa otomatik olarak <span class="font-mono text-[#D4D4D8]">+ Ekle</span> penceresinde açılır.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+              <a
+                id="bookmarkletDragLink"
+                href="#"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[12px] font-semibold cursor-grab active:cursor-grabbing shadow-sm"
+                title="Yer imleri çubuğuna sürükle"
+              >
+                <span>+ Vitrine At</span>
+              </a>
+
+              <button
+                id="copyBookmarkletBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#F4F4F5] transition-colors"
+              >
+                <span>Kodu Kopyala</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Telefondan Instagram / X Paylaşımı (PWA) -->
+          <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] space-y-3">
+            <h3 class="text-[14px] font-medium text-[#F4F4F5]">2. Telefondan Instagram & X Paylaşımı</h3>
+            <ol class="space-y-2 text-[12px] text-[#A1A1AA] list-decimal list-inside leading-relaxed">
+              <li>Canlı web adresini telefonunun tarayıcısında aç (<span class="font-mono text-[#F4F4F5]">Safari</span> veya <span class="font-mono text-[#F4F4F5]">Chrome</span>).</li>
+              <li>Tarayıcı menüsünden <strong class="text-[#F4F4F5]">"Paylaş → Ana Ekrana Ekle"</strong> seçeneğiyle uygulama olarak kaydet.</li>
+              <li>Instagram, X veya tarayıcıda beğendiğin bir içeriği <strong class="text-[#F4F4F5]">Paylaş</strong> dediğinde menüde <strong class="text-[#F4F4F5]">vitrin.</strong> görünecek; seçtiğin an yazı içindeki link otomatik ayıklanıp eklenecek.</li>
+            </ol>
+          </div>
+
+          <!-- 3. Paylaşım Metni Test Kutusu -->
+          <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] space-y-2.5">
+            <label for="testShareInput" class="block text-[13px] font-medium text-[#F4F4F5]">Paylaşım Metni Test Et</label>
+            <p class="text-[12px] text-[#71717A]">Instagram veya X'ten kopyaladığın karmaşık bir paylaşım metnini yapıştır; sistem linki otomatik yakalayıp açsın.</p>
+            <div class="flex flex-col sm:flex-row gap-2 pt-1">
+              <input
+                id="testShareInput"
+                type="text"
+                placeholder="ör. Harika bir radyo sitesi buldum: https://radiooooo.com #müzik"
+                class="flex-1 bg-[#111113] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3 py-2 text-[12px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none"
+              />
+              <button
+                id="runTestShareBtn"
+                type="button"
+                class="px-4 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[12px] font-medium transition-colors shrink-0"
+              >
+                Ayıkla & Aç
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 3: BAKIM, ÖLÜ LİNK & YEDEKLEME -->
+        <div id="tabHealthPanel" class="hidden space-y-5">
+          <!-- Ölü Link Tarayıcı -->
+          <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-[14px] font-medium text-[#F4F4F5]">Ölü Link Kontrolü</h3>
+                <p class="text-[12px] text-[#71717A] mt-0.5">Kapanmış veya artık erişilemeyen siteleri tespit eder.</p>
+              </div>
+              <button
+                id="scanDeadLinksBtn"
+                type="button"
+                class="px-4 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[12px] font-medium transition-colors shrink-0"
+              >
+                Ölü Linkleri Tara
+              </button>
+            </div>
+
+            <!-- İlerleme Çubuğu -->
+            <div id="scanProgressBox" class="hidden space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-mono text-[#A1A1AA]">
+                <span id="scanProgressText">Taranıyor: 0 / 0</span>
+                <span id="scanProgressPercent">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-[#111113] overflow-hidden">
+                <div id="scanProgressBar" class="h-full bg-[#F4F4F5] transition-all duration-200" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Tarama Sonuçları -->
+            <div id="deadLinksResults" class="space-y-2"></div>
+          </div>
+
+          <!-- Tarayıcı Yer İmleri (.html) İçe Aktarma -->
+          <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-[13px] font-medium text-[#F4F4F5]">Tarayıcı Yer İmlerini İçe Aktar (.html)</h3>
+              <p class="text-[12px] text-[#71717A] mt-0.5">Chrome, Safari veya Edge'den dışa aktardığın yer imi dosyasını topluca vitrine ekle.</p>
+            </div>
+            <label class="px-3.5 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#F4F4F5] transition-colors cursor-pointer shrink-0 text-center">
+              <span>HTML Seç</span>
+              <input id="importBookmarksHtmlInput" type="file" accept=".html,.htm,text/html" class="hidden" />
+            </label>
+          </div>
+
+          <!-- JSON Yedekleme -->
+          <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-[13px] font-medium text-[#F4F4F5]">Arşiv Yedeği (JSON)</h3>
+              <p class="text-[12px] text-[#71717A] mt-0.5">Tüm koleksiyonunu tek dosya olarak sakla veya geri yükle.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="exportJsonBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#F4F4F5] transition-colors"
+              >
+                JSON İndir
+              </button>
+              <label class="px-3.5 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#F4F4F5] transition-colors cursor-pointer">
+                <span>JSON Yükle</span>
+                <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MİNİMAL BİLDİRİM TOAST (Alert yerine)                                 -->
+  <!-- ===================================================================== -->
+  <div
+    id="toastContainer"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2"
+  ></div>
+
+  <!-- ===================================================================== -->
+  <!-- UYGULAMA MANTIĞI (JavaScript)                                         -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------------------------------------------------------
+      // 1. SABİTLER VE VARSAYILAN VERİLER
+      // -------------------------------------------------------------------
+      const STORAGE_KEY = 'vitrin_sites_v2';
+      const SUPABASE_CFG_KEY = 'vitrin_supabase_cfg_v1';
+      const BASE_CATEGORIES = ['Tasarım', 'Yapay Zeka', 'Araçlar', 'İlham', 'İnteraktif'];
+
+      const SUPABASE_SCHEMA_SQL = [
+        '-- vitrin. Bulut Senkronizasyonu Tablo Kurulumu',
+        'create table if not exists public.vitrin_sites (',
+        '  id text primary key,',
+        '  collection_key text not null,',
+        '  title text not null,',
+        '  url text not null,',
+        '  domain text not null,',
+        "  category text not null default 'İlham',",
+        "  note text default '',",
+        '  visited boolean not null default false,',
+        '  pinned boolean not null default false,',
+        '  created_at bigint not null',
+        ');',
+        '',
+        'create index if not exists idx_vitrin_sites_collection on public.vitrin_sites (collection_key);',
+        '',
+        'grant usage on schema public to anon, authenticated;',
+        'grant all on table public.vitrin_sites to anon, authenticated;',
+        '',
+        'alter table public.vitrin_sites enable row level security;',
+        '',
+        'drop policy if exists "vitrin_public_access" on public.vitrin_sites;',
+        'create policy "vitrin_public_access"',
+        '  on public.vitrin_sites',
+        '  for all',
+        '  to anon, authenticated',
+        '  using (true)',
+        '  with check (true);',
+        '',
+        "notify pgrst, 'reload schema';"
+      ].join('\n');
+
+      // İlk açılış için küratörlü örnek vitrin verileri
+      const SEED_SITES = [
+        {
+          id: 'seed-1',
+          title: 'Godly — Astronomically Good Web Design',
+          url: 'https://godly.website',
+          domain: 'godly.website',
+          category: 'Tasarım',
+          note: 'En iyi mikro etkileşimli ve tipografik web siteleri seçkisi.',
+          visited: true,
+          pinned: true,
+          createdAt: Date.now() - 1000 * 60 * 60 * 48
+        },
+        {
+          id: 'seed-2',
+          title: 'Neal.fun — Interactive Web Experiments',
+          url: 'https://neal.fun',
+          domain: 'neal.fun',
+          category: 'İnteraktif',
+          note: 'Derin deniz keşfi ve tarayıcı içi yaratıcı mini oyunlar.',
+          visited: false,
+          pinned: false,
+          createdAt: Date.now() - 1000 * 60 * 60 * 36
+        },
+        {
+          id: 'seed-3',
+          title: 'Poolsuite FM — Ultra-Summer Internet Radio',
+          url: 'https://poolsuite.net',
+          domain: 'poolsuite.net',
+          category: 'İlham',
+          note: 'Retro Mac OS arayüzlü yazlık internet radyosu.',
+          visited: true,
+          pinned: false,
+          createdAt: Date.now() - 1000 * 60 * 60 * 24
+        },
+        {
+          id: 'seed-4',
+          title: 'Perplexity — Where Knowledge Begins',
+          url: 'https://www.perplexity.ai',
+          domain: 'perplexity.ai',
+          category: 'Yapay Zeka',
+          note: 'Kaynaklı, hızlı ve reklamsız yapay zeka araştırma motoru.',
+          visited: true,
+          pinned: false,
+          createdAt: Date.now() - 1000 * 60 * 60 * 12
+        },
+        {
+          id: 'seed-5',
+          title: 'Raycast — Your Shortcut to Everything',
+          url: 'https://www.raycast.com',
+          domain: 'raycast.com',
+          category: 'Araçlar',
+          note: 'Klavye odaklı başlatıcı ve kusursuz ürün sayfası tasarımı.',
+          visited: false,
+          pinned: false,
+          createdAt: Date.now() - 1000 * 60 * 60 * 6
+        },
+        {
+          id: 'seed-6',
+          title: 'Are.na — Connect Ideas & Visual Research',
+          url: 'https://www.are.na',
+          domain: 'are.na',
+          category: 'İlham',
+          note: 'Algoritmasız, sakin görsel araştırma ve ilham panoları.',
+          visited: true,
+          pinned: false,
+          createdAt: Date.now() - 1000 * 60 * 60 * 2
+        }
+      ];
+
+      // "Yeni Keşfet" modu için küratörlü öneri havuzu
+      const DISCOVERY_CATALOG = [
+        { title: 'Minimal Gallery — Curated Minimalist Websites', url: 'https://minimal.gallery', category: 'Tasarım', description: 'Sade, temiz ve tipografi odaklı web arayüzleri arşivi.' },
+        { title: 'Siteinspire — Web Design Inspiration', url: 'https://www.siteinspire.com', category: 'Tasarım', description: 'Stil, tür ve konuya göre filtrelenebilen seçkin tasarım vitrini.' },
+        { title: 'Awwwards — Website Awards', url: 'https://www.awwwards.com', category: 'Tasarım', description: 'Dünyanın en yenilikçi dijital tasarım ve geliştirme projeleri.' },
+        { title: 'Dark Mode Design — Handpicked Dark Websites', url: 'https://www.darkmodedesign.com', category: 'Tasarım', description: 'Yalnızca karanlık tema estetiğine sahip özenli web siteleri.' },
+        { title: 'Fonts In Use — Type at Work in the Real World', url: 'https://fontsinuse.com', category: 'Tasarım', description: 'Gerçek projelerde kullanılan yazı tipleri ve tipografi arşivi.' },
+        { title: 'Radiooooo — The Musical Time Machine', url: 'https://radiooooo.com', category: 'İnteraktif', description: 'Dünya haritasından ülke ve on yıl seçerek müzik keşfetme aracı.' },
+        { title: 'WindowSwap — Open a New Window Somewhere in the World', url: 'https://www.window-swap.com', category: 'İnteraktif', description: 'Dünyanın farklı şehirlerindeki insanların penceresinden canlı manzaralar.' },
+        { title: 'Driven Listen — Drive & Listen to Local Radio', url: 'https://drivenlisten.com', category: 'İnteraktif', description: 'Seçtiğin şehirde gece araba sürerken yerel radyo dinleme deneyimi.' },
+        { title: 'Earth.fm — Pure Nature Soundscapes', url: 'https://earth.fm', category: 'İnteraktif', description: 'Dünyanın dört bir yanından kaydedilmiş saf doğa sesleri haritası.' },
+        { title: 'Patatap — Portable Animation & Sound Kit', url: 'https://patatap.com', category: 'İnteraktif', description: 'Klavyedeki her tuşla farklı bir ses ve geometrik animasyon üreten deney.' },
+        { title: 'excalidraw — Virtual Whiteboard for Sketching', url: 'https://excalidraw.com', category: 'Araçlar', description: 'El çizimi hissiyatlı, tarayıcıda çalışan hızlı diyagram tahtası.' },
+        { title: 'TinyWow — Free AI & File Utilities', url: 'https://tinywow.com', category: 'Araçlar', description: 'PDF, görsel ve video işlemleri için tarayıcı tabanlı araç kutusu.' },
+        { title: 'Photopea — Online Photo Editor', url: 'https://www.photopea.com', category: 'Araçlar', description: 'Kurulum gerektirmeyen, PSD destekli tam kapsamlı tasarım editörü.' },
+        { title: 'Coolors — The Super Fast Color Palettes Generator', url: 'https://coolors.co', category: 'Araçlar', description: 'Boşluk tuşuyla anında uyumlu renk paletleri üreten hız aracı.' },
+        { title: 'Read.cv — Mindful Professional Profiles', url: 'https://read.cv', category: 'İlham', description: 'Tasarımcıların ve üreticilerin sade portfolyo ve profil ağı.' },
+        { title: 'Same Energy — Visual Search Engine', url: 'https://same.energy', category: 'İlham', description: 'Kelimeler yerine görsel ruh hali ve estetik benzerlikle arama motoru.' },
+        { title: 'cosmos.so — Curated Visual Discovery', url: 'https://www.cosmos.so', category: 'İlham', description: 'Kreatifler için reklamsız görsel ilham ve koleksiyon alanı.' },
+        { title: 'Hugging Face — The AI Community Building the Future', url: 'https://huggingface.co', category: 'Yapay Zeka', description: 'Açık kaynak yapay zeka modelleri, demolar ve veri setleri merkezi.' },
+        { title: 'v0 by Vercel — Generative UI System', url: 'https://v0.dev', category: 'Yapay Zeka', description: 'Metin tarifinden doğrudan temiz arayüz bileşenleri üreten yapay zeka.' },
+        { title: 'Luma Dream Machine — Next-Gen Video AI', url: 'https://lumalabs.ai', category: 'Yapay Zeka', description: 'Metin ve görsellerden gerçekçi video sahneleri üreten yaratıcı model.' }
+      ];
+
+      // -------------------------------------------------------------------
+      // 2. UYGULAMA DURUMU (STATE)
+      // -------------------------------------------------------------------
+      let sites = [];
+      let activeFilter = 'Tümü';
+      let currentDetailId = null;
+
+      // Arama Paleti Durumu
+      let searchFilteredSites = [];
+      let searchSelectedIndex = 0;
+
+      // Rastgele & Keşif Durumu
+      let randomMode = 'archive'; // 'archive' | 'discover'
+      let currentRandomItem = null;
+      let lastRandomArchiveId = null;
+      let lastRandomDiscoverUrl = null;
+
+      // Add Modal Metadata Durumu
+      let metaFetchTimer = null;
+      let currentFetchedDescription = '';
+
+      // Supabase Bulut Durumu
+      let supabaseClient = null;
+      let supabaseConfig = { url: '', anonKey: '', collectionKey: '' };
+      let cloudConnected = false;
+      let activeSyncOps = 0;
+
+      // -------------------------------------------------------------------
+      // 3. YARDIMCI FONKSİYONLAR
+      // -------------------------------------------------------------------
+      function extractUrlFromText(raw) {
+        if (!raw || typeof raw !== 'string') return '';
+        const trimmed = raw.trim();
+        const urlMatch = trimmed.match(/https?:\/\/[^\s<>"')]+/i);
+        if (urlMatch) {
+          return urlMatch[0].replace(/[.,;!?]+$/, '');
+        }
+        if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s]*)?$/i.test(trimmed)) {
+          return 'https://' + trimmed;
+        }
+        return '';
+      }
+
+      function normalizeUrl(raw) {
+        const extracted = extractUrlFromText(raw);
+        if (!extracted) return null;
+        try {
+          const parsed = new URL(extracted);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+          return parsed.href;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function normalizeSupabaseUrl(raw) {
+        if (!raw) return '';
+        let cleaned = raw.trim().replace(/\/+$/, '');
+        cleaned = cleaned.replace(/\/rest\/v1$/i, '');
+        return cleaned;
+      }
+
+      function getDomain(url) {
+        try {
+          return new URL(url).hostname.replace(/^www\./i, '');
+        } catch (_) {
+          return url;
+        }
+      }
+
+      function getFaviconUrl(domain) {
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+      }
+
+      function getScreenshotUrl(url) {
+        return `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&meta=false&embed=screenshot.url`;
+      }
+
+      function buildFallbackPreviewSvg(domain) {
+        const safeDomain = String(domain || 'vitrin.app').slice(0, 32).replace(/[<>&'"]/g, '');
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+          <rect width="800" height="500" fill="#0D0D10"/>
+          <rect x="40" y="36" width="720" height="428" rx="14" fill="#111113" stroke="#1E1E22" stroke-width="2"/>
+          <line x1="40" y1="84" x2="760" y2="84" stroke="#1E1E22" stroke-width="2"/>
+          <circle cx="72" cy="60" r="5" fill="#27272A"/>
+          <circle cx="92" cy="60" r="5" fill="#27272A"/>
+          <circle cx="112" cy="60" r="5" fill="#27272A"/>
+          <rect x="148" y="48" width="280" height="24" rx="6" fill="#0A0A0B" stroke="#1E1E22"/>
+          <text x="400" y="275" text-anchor="middle" fill="#71717A" font-family="monospace" font-size="22">${safeDomain}</text>
+          <text x="400" y="308" text-anchor="middle" fill="#3F3F46" font-family="sans-serif" font-size="13">Önizleme oluşturulamadı · Ziyaret etmek için tıkla</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function guessCategoryFromText(text) {
+        const lower = (text || '').toLowerCase();
+        if (/\b(ai|gpt|llm|yapay zeka|model|neural|prompt|diffusion|machine learning)\b/.test(lower)) return 'Yapay Zeka';
+        if (/\b(design|ui|ux|type|font|typography|gallery|minimal|portfolio|tasarım|grid|color)\b/.test(lower)) return 'Tasarım';
+        if (/\b(game|radio|sound|music|map|interactive|experiment|play|oyun|radyo)\b/.test(lower)) return 'İnteraktif';
+        if (/\b(tool|editor|generator|app|cli|shortcut|api|converter|araç|dev)\b/.test(lower)) return 'Araçlar';
+        return 'İlham';
+      }
+
+      function showToast(message) {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'pointer-events-auto px-4 py-2.5 rounded-lg bg-[#161619] border border-[#2E2E34] text-[12px] text-[#F4F4F5] shadow-xl animate-modal';
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function copyToClipboard(text, successMsg) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || 'Panoya kopyalandı');
+        } catch (_) {
+          showToast('Kopyalama başarısız oldu');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function getAllCategories() {
+        const set = new Set(BASE_CATEGORIES);
+        sites.forEach((s) => {
+          if (s.category && s.category.trim()) set.add(s.category.trim());
+        });
+        return Array.from(set);
+      }
+
+      // -------------------------------------------------------------------
+      // 4. YEREL DEPOLAMA & SUPABASE BULUT EŞİTLEME
+      // -------------------------------------------------------------------
+      function loadLocalSites() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              sites = parsed;
+              return;
+            }
+          }
+        } catch (_) {}
+        sites = [...SEED_SITES];
+        saveLocalSites();
+      }
+
+      function saveLocalSites() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
+        } catch (_) {}
+      }
+
+      function loadSupabaseConfig() {
+        try {
+          const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              supabaseConfig = {
+                url: normalizeSupabaseUrl(parsed.url || ''),
+                anonKey: (parsed.anonKey || '').trim(),
+                collectionKey: (parsed.collectionKey || '').trim()
+              };
+            }
+          }
+        } catch (_) {}
+      }
+
+      function saveSupabaseConfig() {
+        try {
+          localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(supabaseConfig));
+        } catch (_) {}
+      }
+
+      function setCloudStatus(state, message) {
+        const headerDot = document.getElementById('cloudStatusDot');
+        const headerTrigger = document.getElementById('headerStatusTrigger');
+        const modalDot = document.getElementById('sbStatusDot');
+        const modalText = document.getElementById('sbStatusText');
+        const syncNowBtn = document.getElementById('sbSyncNowBtn');
+        const disconnectBtn = document.getElementById('sbDisconnectBtn');
+
+        if (modalText && message) modalText.textContent = message;
+
+        if (state === 'connected') {
+          headerDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 transition-colors';
+          headerTrigger.title = `Bulut Eşitlendi (${supabaseConfig.collectionKey})`;
+          modalDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+          syncNowBtn.classList.remove('hidden');
+          disconnectBtn.classList.remove('hidden');
+        } else if (state === 'syncing') {
+          headerDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse transition-colors';
+          headerTrigger.title = 'Bulutla eşitleniyor...';
+          modalDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        } else if (state === 'error') {
+          headerDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400 transition-colors';
+          headerTrigger.title = message || 'Bulut bağlantı hatası';
+          modalDot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+          syncNowBtn.classList.remove('hidden');
+          disconnectBtn.classList.remove('hidden');
+        } else {
+          headerDot.className = 'w-1.5 h-1.5 rounded-full bg-[#52525B] transition-colors';
+          headerTrigger.title = 'Bulut Eşitleme Durumu: Yalnızca Yerel';
+          modalDot.className = 'w-2 h-2 rounded-full bg-[#52525B] shrink-0';
+          syncNowBtn.classList.add('hidden');
+          disconnectBtn.classList.add('hidden');
+        }
+      }
+
+      function siteToCloudRow(site) {
+        return {
+          id: String(site.id),
+          collection_key: supabaseConfig.collectionKey,
+          title: site.title || site.domain,
+          url: site.url,
+          domain: site.domain || getDomain(site.url),
+          category: site.category || 'İlham',
+          note: site.note || '',
+          visited: Boolean(site.visited),
+          pinned: Boolean(site.pinned),
+          created_at: Number(site.createdAt) || Date.now()
+        };
+      }
+
+      function cloudRowToSite(row) {
+        return {
+          id: String(row.id),
+          title: row.title || row.domain,
+          url: row.url,
+          domain: row.domain || getDomain(row.url),
+          category: row.category || 'İlham',
+          note: row.note || '',
+          visited: Boolean(row.visited),
+          pinned: Boolean(row.pinned),
+          createdAt: Number(row.created_at) || Date.now()
+        };
+      }
+
+      async function pushSiteToCloud(site) {
+        if (!cloudConnected || !supabaseClient || !supabaseConfig.collectionKey) return;
+        try {
+          activeSyncOps++;
+          setCloudStatus('syncing');
+          const { error } = await supabaseClient
+            .from('vitrin_sites')
+            .upsert(siteToCloudRow(site), { onConflict: 'id' });
+          if (error) throw error;
+        } catch (err) {
+          console.error('Bulut kayıt hatası:', err);
+        } finally {
+          activeSyncOps = Math.max(0, activeSyncOps - 1);
+          if (activeSyncOps === 0 && cloudConnected) {
+            setCloudStatus('connected');
+          }
+        }
+      }
+
+      async function deleteSiteFromCloud(siteId) {
+        if (!cloudConnected || !supabaseClient || !supabaseConfig.collectionKey) return;
+        try {
+          activeSyncOps++;
+          setCloudStatus('syncing');
+          const { error } = await supabaseClient
+            .from('vitrin_sites')
+            .delete()
+            .eq('id', String(siteId))
+            .eq('collection_key', supabaseConfig.collectionKey);
+          if (error) throw error;
+        } catch (err) {
+          console.error('Bulut silme hatası:', err);
+        } finally {
+          activeSyncOps = Math.max(0, activeSyncOps - 1);
+          if (activeSyncOps === 0 && cloudConnected) {
+            setCloudStatus('connected');
+          }
+        }
+      }
+
+      async function syncWithSupabase(showSuccessToast = false, retryCount = 0) {
+        if (!supabaseClient || !supabaseConfig.collectionKey) return false;
+        try {
+          setCloudStatus('syncing', 'Bulut verileri kontrol ediliyor...');
+          const { data, error } = await supabaseClient
+            .from('vitrin_sites')
+            .select('*')
+            .eq('collection_key', supabaseConfig.collectionKey)
+            .order('created_at', { ascending: false });
+
+          if (error) throw error;
+
+          const cloudRows = Array.isArray(data) ? data : [];
+          const cloudSites = cloudRows.map(cloudRowToSite);
+
+          // Yerelde olup bulutta henüz olmayan siteleri birleştir
+          const cloudIds = new Set(cloudSites.map((s) => String(s.id)));
+          const cloudUrls = new Set(cloudSites.map((s) => s.url.replace(/\/+$/, '').toLowerCase()));
+          const localOnly = sites.filter((s) => {
+            if (cloudSites.length > 0 && String(s.id).startsWith('seed-')) return false;
+            const norm = s.url.replace(/\/+$/, '').toLowerCase();
+            return !cloudIds.has(String(s.id)) && !cloudUrls.has(norm);
+          });
+
+          if (localOnly.length > 0) {
+            const rowsToUpload = localOnly.map(siteToCloudRow);
+            const { error: upErr } = await supabaseClient
+              .from('vitrin_sites')
+              .upsert(rowsToUpload, { onConflict: 'id' });
+            if (upErr) throw upErr;
+          }
+
+          const merged = [...localOnly, ...cloudSites];
+          merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          sites = merged;
+          saveLocalSites();
+
+          cloudConnected = true;
+          const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+          document.getElementById('sbLastSyncText').textContent = `Son: ${nowStr}`;
+          setCloudStatus('connected', `Bağlı · "${supabaseConfig.collectionKey}" koleksiyonu eşitlendi.`);
+
+          renderAll();
+          if (showSuccessToast) {
+            showToast(`Bulut eşitlendi (${sites.length} site)`);
+          }
+          return true;
+        } catch (err) {
+          const errCode = String((err && err.code) || '');
+          const errMsg = String(err && (err.message || err.details || err));
+
+          // Supabase yeni tablo oluşturulduğunda şema önbelleği birkaç saniye gecikmeli yenilenebilir; 1 kez otomatik bekle ve tekrar dene
+          if ((errCode === 'PGRST205' || errMsg.toLowerCase().includes('schema cache')) && retryCount < 1) {
+            setCloudStatus('syncing', 'Supabase tablo önbelleği yenileniyor, tekrar deneniyor...');
+            await new Promise((r) => setTimeout(r, 2500));
+            return syncWithSupabase(showSuccessToast, retryCount + 1);
+          }
+
+          console.error('Supabase eşitleme hatası:', err);
+          cloudConnected = false;
+          activeSyncOps = 0;
+
+          if (errCode === 'PGRST205' || errMsg.toLowerCase().includes('schema cache')) {
+            setCloudStatus('error', 'Supabase önbelleği güncelleniyor: Güncel SQL kodunu çalıştırıp 5 sn sonra tekrar dene.');
+          } else if (errCode === '42501' || errMsg.toLowerCase().includes('permission denied')) {
+            setCloudStatus('error', 'Yetki hatası: Güncel SQL kodunu kopyalayıp Supabase SQL Editor\'de çalıştır.');
+          } else if (errCode === '42P01' || errMsg.toLowerCase().includes('does not exist')) {
+            setCloudStatus('error', 'Tablo bulunamadı: SQL kodunu bu Project URL\'ye ait Supabase projesinde çalıştırdığından emin ol.');
+          } else if (errMsg.toLowerCase().includes('secret api key')) {
+            setCloudStatus('error', 'Yanlış anahtar: "secret" yerine "anon / publishable" anahtarını girmelisin.');
+          } else {
+            setCloudStatus('error', `Bağlantı hatası (${errCode || 'API'}): ${errMsg}`);
+          }
+          if (showSuccessToast) {
+            showToast('Supabase bağlantısı kurulamadı');
+          }
+          return false;
+        }
+      }
+
+      async function connectAndSyncSupabase(url, anonKey, collectionKey, showFeedback = true) {
+        const cleanUrl = normalizeSupabaseUrl(url);
+        const cleanKey = (anonKey || '').trim();
+        const cleanCollection = (collectionKey || '').trim() || 'vitrin-ana';
+
+        if (!cleanUrl || !cleanKey) {
+          setCloudStatus('error', 'Lütfen Project URL ve Anon Public Key alanlarını doldur.');
+          return;
+        }
+
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          setCloudStatus('error', 'Supabase kütüphanesi yüklenemedi, internet bağlantını kontrol et.');
+          return;
+        }
+
+        supabaseConfig = { url: cleanUrl, anonKey: cleanKey, collectionKey: cleanCollection };
+        saveSupabaseConfig();
+
+        document.getElementById('sbUrlInput').value = cleanUrl;
+        document.getElementById('sbKeyInput').value = cleanKey;
+        document.getElementById('sbCollectionInput').value = cleanCollection;
+
+        try {
+          supabaseClient = window.supabase.createClient(cleanUrl, cleanKey);
+          await syncWithSupabase(showFeedback);
+        } catch (err) {
+          cloudConnected = false;
+          setCloudStatus('error', 'Geçersiz Supabase URL veya API anahtarı.');
+        }
+      }
+
+      function disconnectSupabase() {
+        supabaseClient = null;
+        cloudConnected = false;
+        supabaseConfig = { url: '', anonKey: '', collectionKey: '' };
+        saveSupabaseConfig();
+        document.getElementById('sbUrlInput').value = '';
+        document.getElementById('sbKeyInput').value = '';
+        document.getElementById('sbCollectionInput').value = '';
+        document.getElementById('sbLastSyncText').textContent = '';
+        setCloudStatus('disconnected', 'Bağlantı kesildi — veriler yalnızca bu tarayıcıda tutuluyor.');
+        showToast('Bulut bağlantısı kesildi');
+      }
+
+      // -------------------------------------------------------------------
+      // 5. ARAYÜZ RENDER FONKSİYONLARI
+      // -------------------------------------------------------------------
+      function renderFilterBar() {
+        const bar = document.getElementById('filterBar');
+        const categories = getAllCategories();
+        const unreadCount = sites.filter((s) => !s.visited).length;
+
+        const pills = [
+          { key: 'Tümü', label: 'Tümü', count: sites.length },
+          ...categories.map((cat) => ({
+            key: cat,
+            label: cat,
+            count: sites.filter((s) => s.category === cat).length
+          })),
+          { key: '__unread__', label: 'İncelenmedi', count: unreadCount, dot: true }
+        ];
+
+        bar.innerHTML = pills
+          .map((pill) => {
+            const isActive = activeFilter === pill.key;
+            const activeClasses = isActive
+              ? 'bg-[#F4F4F5] text-[#0A0A0B] border-[#F4F4F5] font-medium'
+              : 'bg-[#111113] hover:bg-[#161619] text-[#A1A1AA] hover:text-[#F4F4F5] border-[#1E1E22] hover:border-[#2E2E34]';
+            const dotHtml = pill.dot
+              ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-600' : 'bg-emerald-400'}"></span>`
+              : '';
+            return `
+              <button
+                type="button"
+                data-filter-key="${escapeHtml(pill.key)}"
+                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[12px] whitespace-nowrap transition-colors ${activeClasses}"
+              >
+                ${dotHtml}
+                <span>${escapeHtml(pill.label)}</span>
+                <span class="font-mono text-[10px] ${isActive ? 'text-zinc-600' : 'text-[#52525B]'}">${pill.count}</span>
+              </button>
+            `;
+          })
+          .join('');
+
+        // Datalist önerilerini de güncelle
+        const datalist = document.getElementById('categorySuggestions');
+        if (datalist) {
+          datalist.innerHTML = categories.map((c) => `<option value="${escapeHtml(c)}"></option>`).join('');
+        }
+      }
+
+      function getFilteredSites() {
+        let list = [...sites];
+        if (activeFilter === '__unread__') {
+          list = list.filter((s) => !s.visited);
+        } else if (activeFilter && activeFilter !== 'Tümü') {
+          list = list.filter((s) => s.category === activeFilter);
+        }
+
+        // Sabitlenenler en üstte, ardından en yeni eklenenler
+        list.sort((a, b) => {
+          if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+            return a.pinned ? -1 : 1;
+          }
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+        return list;
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById('sitesGrid');
+        const emptyState = document.getElementById('emptyState');
+        const filtered = getFilteredSites();
+
+        // Sayaçları güncelle
+        const unreadCount = sites.filter((s) => !s.visited).length;
+        document.getElementById('headerSiteCount').textContent = `${sites.length} site`;
+        document.getElementById('archiveStatsText').textContent = `${sites.length} site · ${unreadCount} incelenmedi`;
+
+        if (filtered.length === 0) {
+          grid.innerHTML = '';
+          grid.classList.add('hidden');
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        grid.classList.remove('hidden');
+
+        grid.innerHTML = filtered
+          .map((site) => {
+            const fallbackSvg = buildFallbackPreviewSvg(site.domain);
+            const screenshot = getScreenshotUrl(site.url);
+            const favicon = getFaviconUrl(site.domain);
+            const pinBtnVisibility = site.pinned
+              ? 'opacity-100 bg-[#0A0A0B]/90 text-[#F4F4F5] border-[#3F3F46]'
+              : 'opacity-0 group-hover:opacity-100 bg-[#0A0A0B]/80 text-[#A1A1AA] hover:text-[#F4F4F5] border-[#27272A]';
+
+            return `
+              <article
+                data-site-id="${escapeHtml(site.id)}"
+                class="site-card group flex flex-col cursor-pointer focus:outline-none"
+                tabindex="0"
+              >
+                <!-- 16:10 Önizleme Çerçevesi -->
+                <div class="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-[#111113] border border-[#1E1E22] group-hover:border-[#2E2E34] transition-colors">
+                  <img
+                    src="${escapeHtml(screenshot)}"
+                    alt="${escapeHtml(site.title)}"
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='${fallbackSvg}';"
+                    class="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                  />
+
+                  <!-- Sol Üst: İncelenmedi Noktası -->
+                  ${
+                    !site.visited
+                      ? `<span class="absolute top-3 left-3 w-2 h-2 rounded-full bg-emerald-400 ring-4 ring-[#0A0A0B]/70" title="Henüz incelenmedi"></span>`
+                      : ''
+                  }
+
+                  <!-- Sağ Üst: Sabitle & Doğrudan Siteye Git -->
+                  <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-action="pin"
+                      data-site-id="${escapeHtml(site.id)}"
+                      title="${site.pinned ? 'Sabitlemeyi kaldır' : 'En başa sabitle'}"
+                      class="w-7 h-7 rounded-lg backdrop-blur-md border flex items-center justify-center transition-all ${pinBtnVisibility}"
+                    >
+                      <svg class="w-3.5 h-3.5 ${site.pinned ? 'fill-current' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="17" x2="12" y2="22"></line>
+                        <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path>
+                      </svg>
+                    </button>
+
+                    <a
+                      href="${escapeHtml(site.url)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-action="visit"
+                      data-site-id="${escapeHtml(site.id)}"
+                      title="Siteyi yeni sekmede aç"
+                      class="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-lg bg-[#0A0A0B]/85 hover:bg-[#F4F4F5] text-[#F4F4F5] hover:text-[#0A0A0B] border border-[#27272A] backdrop-blur-md flex items-center justify-center text-[12px] transition-all"
+                    >
+                      ↗
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Alt Minimal Tipografik Bilgi -->
+                <div class="pt-3 px-0.5 flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <img
+                        src="${escapeHtml(favicon)}"
+                        alt=""
+                        onerror="this.style.display='none'"
+                        class="w-3.5 h-3.5 rounded-[3px] shrink-0"
+                      />
+                      <h3 class="text-[14px] font-medium text-[#F4F4F5] truncate group-hover:text-white transition-colors">
+                        ${escapeHtml(site.title)}
+                      </h3>
+                    </div>
+                    <span class="text-[11px] font-mono text-[#71717A] shrink-0">
+                      ${escapeHtml(site.category)}
+                    </span>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2 text-[12px] text-[#71717A]">
+                    <span class="truncate">
+                      ${site.note ? escapeHtml(site.note) : `<span class="font-mono text-[11px] text-[#52525B]">${escapeHtml(site.domain)}</span>`}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function renderAll() {
+        renderFilterBar();
+        renderGrid();
+      }
+
+      // -------------------------------------------------------------------
+      // 6. MODAL YÖNETİMİ
+      // -------------------------------------------------------------------
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+      }
+
+      function closeAllModals() {
+        ['addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].forEach(closeModal);
+      }
+
+      function isAnyModalOpen() {
+        return ['addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].some(
+          (id) => !document.getElementById(id).classList.contains('hidden')
+        );
+      }
+
+      // -------------------------------------------------------------------
+      // 7. YENİ SİTE EKLEME & OTOMATİK METADATA ÇEKME
+      // -------------------------------------------------------------------
+      function openAddModalWithPrefill(prefillUrl = '', prefillTitle = '') {
+        const form = document.getElementById('addSiteForm');
+        form.reset();
+        currentFetchedDescription = '';
+
+        document.getElementById('addUrlError').classList.add('hidden');
+        document.getElementById('addPreviewWrapper').classList.add('hidden');
+        document.getElementById('metaFetchBadge').classList.add('hidden');
+        document.getElementById('applyMetaDescBtn').classList.add('hidden');
+
+        openModal('addModal');
+
+        const urlInput = document.getElementById('addUrlInput');
+        const titleInput = document.getElementById('addTitleInput');
+
+        if (prefillTitle) {
+          titleInput.value = prefillTitle;
+        }
+        if (prefillUrl) {
+          urlInput.value = prefillUrl;
+          handleAddUrlChange(prefillUrl);
+        } else {
+          setTimeout(() => urlInput.focus(), 40);
+        }
+      }
+
+      async function fetchSiteMetadata(validUrl, domain) {
+        const badge = document.getElementById('metaFetchBadge');
+        const titleInput = document.getElementById('addTitleInput');
+        const categoryInput = document.getElementById('addCategoryInput');
+        const descBtn = document.getElementById('applyMetaDescBtn');
+
+        badge.classList.remove('hidden');
+
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 7000);
+          const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(validUrl)}`, {
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+
+          if (!res.ok) throw new Error('Metadata yanıtı başarısız');
+          const json = await res.json();
+          const data = json && json.data ? json.data : {};
+
+          if (data.title && !titleInput.value.trim()) {
+            titleInput.value = data.title.trim();
+          }
+
+          if (data.description) {
+            currentFetchedDescription = data.description.trim();
+            descBtn.classList.remove('hidden');
+          }
+
+          if (!categoryInput.value.trim()) {
+            categoryInput.value = guessCategoryFromText(`${data.title || ''} ${data.description || ''} ${domain}`);
+          }
+        } catch (_) {
+          if (!titleInput.value.trim()) {
+            const cleanName = domain.split('.')[0];
+            titleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+          }
+          if (!categoryInput.value.trim()) {
+            categoryInput.value = guessCategoryFromText(domain);
+          }
+        } finally {
+          badge.classList.add('hidden');
+        }
+      }
+
+      function handleAddUrlChange(rawVal) {
+        clearTimeout(metaFetchTimer);
+        const validUrl = normalizeUrl(rawVal);
+        const previewWrapper = document.getElementById('addPreviewWrapper');
+
+        if (!validUrl) {
+          previewWrapper.classList.add('hidden');
+          return;
+        }
+
+        document.getElementById('addUrlError').classList.add('hidden');
+        const domain = getDomain(validUrl);
+        const previewImg = document.getElementById('addPreviewImg');
+        previewImg.onerror = function () {
+          this.onerror = null;
+          this.src = buildFallbackPreviewSvg(domain);
+        };
+        previewImg.src = getScreenshotUrl(validUrl);
+        document.getElementById('addPreviewFavicon').src = getFaviconUrl(domain);
+        document.getElementById('addPreviewDomain').textContent = domain;
+        previewWrapper.classList.remove('hidden');
+
+        metaFetchTimer = setTimeout(() => {
+          fetchSiteMetadata(validUrl, domain);
+        }, 350);
+      }
+
+      function addNewSite({ url, title, category, note }) {
+        const validUrl = normalizeUrl(url);
+        if (!validUrl) return null;
+
+        const domain = getDomain(validUrl);
+        const newSite = {
+          id: 'site-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title: (title || '').trim() || domain,
+          url: validUrl,
+          domain,
+          category: (category || '').trim() || 'İlham',
+          note: (note || '').trim(),
+          visited: false,
+          pinned: false,
+          createdAt: Date.now()
+        };
+
+        sites.unshift(newSite);
+        saveLocalSites();
+        pushSiteToCloud(newSite);
+        renderAll();
+        return newSite;
+      }
+
+      // -------------------------------------------------------------------
+      // 8. KART DETAY & DÜZENLEME MODALI
+      // -------------------------------------------------------------------
+      function openDetailModal(siteId) {
+        const site = sites.find((s) => String(s.id) === String(siteId));
+        if (!site) return;
+
+        currentDetailId = site.id;
+        const fallbackSvg = buildFallbackPreviewSvg(site.domain);
+
+        const img = document.getElementById('detailPreviewImg');
+        img.onerror = function () {
+          this.onerror = null;
+          this.src = fallbackSvg;
+        };
+        img.src = getScreenshotUrl(site.url);
+
+        document.getElementById('detailPreviewLink').href = site.url;
+        document.getElementById('detailVisitBtn').href = site.url;
+        document.getElementById('detailFavicon').src = getFaviconUrl(site.domain);
+        document.getElementById('detailDomainText').textContent = site.domain;
+        document.getElementById('detailTitleInput').value = site.title;
+        document.getElementById('detailNoteInput').value = site.note || '';
+
+        updateDetailHeaderButtons(site);
+        renderDetailCategoryPills(site);
+        openModal('detailModal');
+      }
+
+      function updateDetailHeaderButtons(site) {
+        const pinBtn = document.getElementById('detailPinBtn');
+        const pinLabel = document.getElementById('detailPinLabel');
+        pinLabel.textContent = site.pinned ? 'Sabitlendi' : 'Sabitle';
+        pinBtn.classList.toggle('text-[#F4F4F5]', Boolean(site.pinned));
+        pinBtn.classList.toggle('border-[#3F3F46]', Boolean(site.pinned));
+
+        const unreadDot = document.getElementById('detailUnreadDot');
+        const unreadLabel = document.getElementById('detailUnreadLabel');
+        if (site.visited) {
+          unreadDot.className = 'w-1.5 h-1.5 rounded-full bg-[#52525B]';
+          unreadLabel.textContent = 'İncelendi';
+        } else {
+          unreadDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          unreadLabel.textContent = 'İncelenmedi';
+        }
+      }
+
+      function renderDetailCategoryPills(site) {
+        const container = document.getElementById('detailCategoryPills');
+        const cats = getAllCategories();
+        container.innerHTML = cats
+          .map((cat) => {
+            const active = site.category === cat;
+            return `
+              <button
+                type="button"
+                data-detail-cat="${escapeHtml(cat)}"
+                class="px-3 py-1 rounded-full border text-[12px] transition-colors ${
+                  active
+                    ? 'bg-[#F4F4F5] text-[#0A0A0B] border-[#F4F4F5] font-medium'
+                    : 'bg-[#0A0A0B] hover:bg-[#161619] text-[#A1A1AA] hover:text-[#F4F4F5] border-[#1E1E22]'
+                }"
+              >
+                ${escapeHtml(cat)}
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function flashDetailSaved() {
+        const badge = document.getElementById('detailSavedBadge');
+        badge.classList.remove('opacity-0');
+        clearTimeout(badge._timer);
+        badge._timer = setTimeout(() => {
+          badge.classList.add('opacity-0');
+        }, 1200);
+      }
+
+      function updateSite(siteId, patch) {
+        const idx = sites.findIndex((s) => String(s.id) === String(siteId));
+        if (idx === -1) return null;
+        sites[idx] = { ...sites[idx], ...patch };
+        saveLocalSites();
+        pushSiteToCloud(sites[idx]);
+        renderAll();
+        return sites[idx];
+      }
+
+      // -------------------------------------------------------------------
+      // 9. KOMUT ARAMA PALETİ ("/")
+      // -------------------------------------------------------------------
+      function openSearchPalette() {
+        const input = document.getElementById('commandSearchInput');
+        input.value = '';
+        searchSelectedIndex = 0;
+        renderSearchResults('');
+        openModal('searchModal');
+        setTimeout(() => input.focus(), 30);
+      }
+
+      function renderSearchResults(query) {
+        const q = (query || '').trim().toLowerCase();
+        searchFilteredSites = !q
+          ? [...sites]
+          : sites.filter(
+              (s) =>
+                (s.title && s.title.toLowerCase().includes(q)) ||
+                (s.domain && s.domain.toLowerCase().includes(q)) ||
+                (s.category && s.category.toLowerCase().includes(q)) ||
+                (s.note && s.note.toLowerCase().includes(q))
+            );
+
+        if (searchSelectedIndex >= searchFilteredSites.length) {
+          searchSelectedIndex = Math.max(0, searchFilteredSites.length - 1);
+        }
+
+        document.getElementById('commandResultCount').textContent = `${searchFilteredSites.length} sonuç`;
+        const listEl = document.getElementById('commandSearchResults');
+
+        if (searchFilteredSites.length === 0) {
+          listEl.innerHTML = `<div class="py-12 text-center text-[13px] text-[#71717A]">Eşleşen site bulunamadı.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = searchFilteredSites
+          .map((site, index) => {
+            const selected = index === searchSelectedIndex;
+            return `
+              <div
+                data-search-index="${index}"
+                class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                  selected ? 'bg-[#161619]' : 'hover:bg-[#161619]/60'
+                }"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <img src="${escapeHtml(getFaviconUrl(site.domain))}" alt="" onerror="this.style.display='none'" class="w-4 h-4 rounded-[3px] shrink-0" />
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-medium text-[#F4F4F5] truncate">${escapeHtml(site.title)}</div>
+                    <div class="text-[11px] font-mono text-[#71717A] truncate">${escapeHtml(site.domain)}${site.note ? ' · ' + escapeHtml(site.note) : ''}</div>
+                  </div>
+                </div>
+                <span class="text-[11px] font-mono text-[#71717A] px-2 py-0.5 rounded bg-[#0A0A0B] border border-[#1E1E22] shrink-0">
+                  ${escapeHtml(site.category)}
+                </span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // -------------------------------------------------------------------
+      // 10. RASTGELE KEŞİF & YENİ ÖNERİ MODU ("R")
+      // -------------------------------------------------------------------
+      function setRandomMode(mode) {
+        randomMode = mode;
+        const archiveBtn = document.getElementById('modeArchiveBtn');
+        const discoverBtn = document.getElementById('modeDiscoverBtn');
+
+        if (mode === 'archive') {
+          archiveBtn.className = 'px-3 py-1 rounded-md text-[12px] font-medium bg-[#1E1E22] text-[#F4F4F5] transition-colors';
+          discoverBtn.className = 'px-3 py-1 rounded-md text-[12px] font-medium text-[#71717A] hover:text-[#F4F4F5] transition-colors';
+        } else {
+          discoverBtn.className = 'px-3 py-1 rounded-md text-[12px] font-medium bg-[#1E1E22] text-[#F4F4F5] transition-colors';
+          archiveBtn.className = 'px-3 py-1 rounded-md text-[12px] font-medium text-[#71717A] hover:text-[#F4F4F5] transition-colors';
+        }
+        pickNextRandomCard();
+      }
+
+      function pickNextRandomCard() {
+        const matchBanner = document.getElementById('randomMatchBanner');
+        const saveRecBtn = document.getElementById('randomSaveRecBtn');
+        const visitBtn = document.getElementById('randomVisitBtn');
+        const nextLabel = document.getElementById('randomNextLabel');
+
+        if (randomMode === 'archive') {
+          matchBanner.classList.add('hidden');
+          saveRecBtn.classList.add('hidden');
+          visitBtn.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors';
+          nextLabel.textContent = 'Sıradaki →';
+
+          if (sites.length === 0) {
+            closeModal('randomModal');
+            showToast('Arşivinde henüz site yok');
+            return;
+          }
+
+          let pool = sites;
+          if (sites.length > 1 && lastRandomArchiveId) {
+            pool = sites.filter((s) => s.id !== lastRandomArchiveId);
+          }
+          const chosen = pool[Math.floor(Math.random() * pool.length)];
+          lastRandomArchiveId = chosen.id;
+          currentRandomItem = chosen;
+
+          renderRandomCard({
+            url: chosen.url,
+            domain: chosen.domain,
+            category: chosen.category,
+            title: chosen.title,
+            description: chosen.note || `${chosen.domain} · Kişisel vitrin arşivinden`
+          });
+        } else {
+          // Yeni Keşfet Modu: Kullanıcının kategorilerine öncelik ver ve kayıtlıları hariç tut
+          const savedDomains = new Set(sites.map((s) => s.domain.toLowerCase()));
+          const userCategories = new Set(sites.map((s) => s.category));
+
+          let candidates = DISCOVERY_CATALOG.filter((item) => !savedDomains.has(getDomain(item.url).toLowerCase()));
+          if (candidates.length === 0) {
+            candidates = [...DISCOVERY_CATALOG];
+          }
+
+          const matched = candidates.filter((item) => userCategories.has(item.category));
+          let pool = matched.length > 0 ? matched : candidates;
+          if (pool.length > 1 && lastRandomDiscoverUrl) {
+            pool = pool.filter((item) => item.url !== lastRandomDiscoverUrl);
+          }
+
+          const chosen = pool[Math.floor(Math.random() * pool.length)];
+          lastRandomDiscoverUrl = chosen.url;
+          const domain = getDomain(chosen.url);
+          currentRandomItem = { ...chosen, domain };
+
+          if (userCategories.has(chosen.category)) {
+            matchBanner.textContent = `"${chosen.category}" ilgine göre önerildi`;
+            matchBanner.classList.remove('hidden');
+          } else {
+            matchBanner.classList.add('hidden');
+          }
+
+          saveRecBtn.classList.remove('hidden');
+          visitBtn.className = 'inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0A0A0B] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[#F4F4F5] text-[13px] transition-colors';
+          nextLabel.textContent = 'Başka Öner →';
+
+          renderRandomCard({
+            url: chosen.url,
+            domain,
+            category: chosen.category,
+            title: chosen.title,
+            description: chosen.description
+          });
+        }
+      }
+
+      function renderRandomCard({ url, domain, category, title, description }) {
+        const fallbackSvg = buildFallbackPreviewSvg(domain);
+        const img = document.getElementById('randomPreviewImg');
+        img.onerror = function () {
+          this.onerror = null;
+          this.src = fallbackSvg;
+        };
+        img.src = getScreenshotUrl(url);
+
+        document.getElementById('randomPreviewLink').href = url;
+        document.getElementById('randomVisitBtn').href = url;
+        document.getElementById('randomFavicon').src = getFaviconUrl(domain);
+        document.getElementById('randomDomain').textContent = domain;
+        document.getElementById('randomCategory').textContent = category;
+        document.getElementById('randomCardTitle').textContent = title;
+        document.getElementById('randomDescription').textContent = description;
+      }
+
+      // -------------------------------------------------------------------
+      // 11. AYARLAR SEKMELERİ, BOOKMARKLET, ÖLÜ LİNK & YEDEKLEME
+      // -------------------------------------------------------------------
+      function switchToolsTab(tabName) {
+        const tabs = [
+          { name: 'cloud', btn: 'tabCloudToolsBtn', panel: 'tabCloudPanel' },
+          { name: 'share', btn: 'tabShareToolsBtn', panel: 'tabSharePanel' },
+          { name: 'health', btn: 'tabHealthToolsBtn', panel: 'tabHealthPanel' }
+        ];
+
+        tabs.forEach((t) => {
+          const isSelected = t.name === tabName;
+          const btn = document.getElementById(t.btn);
+          const panel = document.getElementById(t.panel);
+          btn.setAttribute('aria-selected', String(isSelected));
+          btn.className = isSelected
+            ? 'pb-3 text-[13px] font-medium text-[#F4F4F5] border-b-2 border-[#F4F4F5] whitespace-nowrap transition-colors'
+            : 'pb-3 text-[13px] font-medium text-[#71717A] hover:text-[#F4F4F5] border-b-2 border-transparent whitespace-nowrap transition-colors';
+          panel.classList.toggle('hidden', !isSelected);
+        });
+      }
+
+      function setupBookmarkletLink() {
+        const baseAppUrl = window.location.href.split('?')[0].split('#')[0];
+        const code = `javascript:(function(){var u=encodeURIComponent(location.href),t=encodeURIComponent(document.title);window.open('${baseAppUrl}?add='+u+'&title='+t,'_blank');})();`;
+        const link = document.getElementById('bookmarkletDragLink');
+        if (link) {
+          link.href = code;
+        }
+        return code;
+      }
+
+      async function checkUrlReachable(url) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          await fetch(url, { mode: 'no-cors', signal: controller.signal });
+          clearTimeout(timer);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function runDeadLinkScanner() {
+        if (sites.length === 0) {
+          showToast('Taranacak site bulunamadı');
+          return;
+        }
+
+        const btn = document.getElementById('scanDeadLinksBtn');
+        const progressBox = document.getElementById('scanProgressBox');
+        const progressText = document.getElementById('scanProgressText');
+        const progressPercent = document.getElementById('scanProgressPercent');
+        const progressBar = document.getElementById('scanProgressBar');
+        const resultsEl = document.getElementById('deadLinksResults');
+
+        btn.disabled = true;
+        btn.textContent = 'Taranıyor...';
+        progressBox.classList.remove('hidden');
+        resultsEl.innerHTML = '';
+
+        const deadList = [];
+        for (let i = 0; i < sites.length; i++) {
+          const site = sites[i];
+          const pct = Math.round(((i + 1) / sites.length) * 100);
+          progressText.textContent = `Taranıyor: ${i + 1} / ${sites.length} (${site.domain})`;
+          progressPercent.textContent = `${pct}%`;
+          progressBar.style.width = `${pct}%`;
+
+          const ok = await checkUrlReachable(site.url);
+          if (!ok) {
+            deadList.push(site);
+          }
+        }
+
+        btn.disabled = false;
+        btn.textContent = 'Tekrar Tara';
+
+        if (deadList.length === 0) {
+          resultsEl.innerHTML = `<p class="text-[12px] text-emerald-400 pt-1">Tüm linkler erişilebilir görünüyor (${sites.length} site kontrol edildi).</p>`;
+          return;
+        }
+
+        resultsEl.innerHTML = deadList
+          .map(
+            (site) => `
+              <div class="px-3 py-2.5 rounded-lg bg-[#111113] border border-[#1E1E22] flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">${escapeHtml(site.title)}</div>
+                  <div class="text-[11px] font-mono text-rose-400 truncate">${escapeHtml(site.url)}</div>
+                </div>
+                <button
+                  type="button"
+                  data-remove-dead-id="${escapeHtml(site.id)}"
+                  class="px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-medium shrink-0 transition-colors"
+                >
+                  Sil
+                </button>
+              </div>
+            `
+          )
+          .join('');
+      }
+
+      // -------------------------------------------------------------------
+      // 12. OLAY DİNLEYİCİLERİ (EVENT LISTENERS)
+      // -------------------------------------------------------------------
+      function bindEvents() {
+        // Üst Çubuk Butonları
+        document.getElementById('logoResetBtn').addEventListener('click', () => {
+          activeFilter = 'Tümü';
+          renderAll();
+        });
+
+        document.getElementById('headerStatusTrigger').addEventListener('click', () => {
+          switchToolsTab('cloud');
+          openModal('toolsModal');
+        });
+
+        document.getElementById('openSearchBtn').addEventListener('click', openSearchPalette);
+
+        document.getElementById('openRandomBtn').addEventListener('click', () => {
+          openModal('randomModal');
+          pickNextRandomCard();
+        });
+
+        document.getElementById('openAddBtn').addEventListener('click', () => openAddModalWithPrefill());
+
+        document.getElementById('openToolsBtn').addEventListener('click', () => {
+          openModal('toolsModal');
+        });
+
+        // Filtre Şeridi Tıklamaları
+        document.getElementById('filterBar').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-filter-key]');
+          if (!btn) return;
+          activeFilter = btn.getAttribute('data-filter-key');
+          renderAll();
+        });
+
+        document.getElementById('emptyResetBtn').addEventListener('click', () => {
+          activeFilter = 'Tümü';
+          renderAll();
+        });
+
+        // Grid Kart Tıklamaları (Detay Aç, Pinle, Ziyaret Et)
+        document.getElementById('sitesGrid').addEventListener('click', (e) => {
+          const pinBtn = e.target.closest('[data-action="pin"]');
+          if (pinBtn) {
+            e.stopPropagation();
+            const id = pinBtn.getAttribute('data-site-id');
+            const target = sites.find((s) => String(s.id) === String(id));
+            if (target) {
+              const updated = updateSite(id, { pinned: !target.pinned });
+              showToast(updated.pinned ? 'En başa sabitlendi' : 'Sabitleme kaldırıldı');
+            }
+            return;
+          }
+
+          const visitLink = e.target.closest('[data-action="visit"]');
+          if (visitLink) {
+            e.stopPropagation();
+            const id = visitLink.getAttribute('data-site-id');
+            updateSite(id, { visited: true });
+            return;
+          }
+
+          const card = e.target.closest('.site-card');
+          if (card) {
+            openDetailModal(card.getAttribute('data-site-id'));
+          }
+        });
+
+        // Yeni Site Ekle Modal Olayları
+        document.getElementById('addUrlInput').addEventListener('input', (e) => {
+          handleAddUrlChange(e.target.value);
+        });
+
+        document.getElementById('applyMetaDescBtn').addEventListener('click', () => {
+          if (currentFetchedDescription) {
+            document.getElementById('addNoteInput').value = currentFetchedDescription.slice(0, 140);
+            document.getElementById('applyMetaDescBtn').classList.add('hidden');
+          }
+        });
+
+        document.getElementById('addSiteForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const urlVal = document.getElementById('addUrlInput').value;
+          const validUrl = normalizeUrl(urlVal);
+          if (!validUrl) {
+            document.getElementById('addUrlError').classList.remove('hidden');
+            document.getElementById('addUrlInput').focus();
+            return;
+          }
+
+          const created = addNewSite({
+            url: validUrl,
+            title: document.getElementById('addTitleInput').value,
+            category: document.getElementById('addCategoryInput').value,
+            note: document.getElementById('addNoteInput').value
+          });
+
+          if (created) {
+            closeModal('addModal');
+            showToast(`"${created.title}" vitrine eklendi`);
+          }
+        });
+
+        // Detay Modal Olayları
+        document.getElementById('detailTitleInput').addEventListener('input', (e) => {
+          if (!currentDetailId) return;
+          const val = e.target.value.trim();
+          if (val) {
+            updateSite(currentDetailId, { title: val });
+            flashDetailSaved();
+          }
+        });
+
+        document.getElementById('detailNoteInput').addEventListener('input', (e) => {
+          if (!currentDetailId) return;
+          updateSite(currentDetailId, { note: e.target.value });
+          flashDetailSaved();
+        });
+
+        document.getElementById('detailCategoryPills').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-detail-cat]');
+          if (!btn || !currentDetailId) return;
+          const cat = btn.getAttribute('data-detail-cat');
+          const updated = updateSite(currentDetailId, { category: cat });
+          if (updated) {
+            renderDetailCategoryPills(updated);
+            flashDetailSaved();
+          }
+        });
+
+        document.getElementById('detailPinBtn').addEventListener('click', () => {
+          if (!currentDetailId) return;
+          const site = sites.find((s) => String(s.id) === String(currentDetailId));
+          if (!site) return;
+          const updated = updateSite(currentDetailId, { pinned: !site.pinned });
+          if (updated) updateDetailHeaderButtons(updated);
+        });
+
+        document.getElementById('detailUnreadBtn').addEventListener('click', () => {
+          if (!currentDetailId) return;
+          const site = sites.find((s) => String(s.id) === String(currentDetailId));
+          if (!site) return;
+          const updated = updateSite(currentDetailId, { visited: !site.visited });
+          if (updated) updateDetailHeaderButtons(updated);
+        });
+
+        document.getElementById('detailVisitBtn').addEventListener('click', () => {
+          if (currentDetailId) {
+            updateSite(currentDetailId, { visited: true });
+          }
+        });
+
+        document.getElementById('detailPreviewLink').addEventListener('click', () => {
+          if (currentDetailId) {
+            updateSite(currentDetailId, { visited: true });
+          }
+        });
+
+        document.getElementById('detailDeleteBtn').addEventListener('click', () => {
+          if (!currentDetailId) return;
+          const targetId = currentDetailId;
+          sites = sites.filter((s) => String(s.id) !== String(targetId));
+          saveLocalSites();
+          deleteSiteFromCloud(targetId);
+          closeModal('detailModal');
+          renderAll();
+          showToast('Site vitrinden silindi');
+        });
+
+        // Rastgele & Keşif Modal Olayları
+        document.getElementById('modeArchiveBtn').addEventListener('click', () => setRandomMode('archive'));
+        document.getElementById('modeDiscoverBtn').addEventListener('click', () => setRandomMode('discover'));
+        document.getElementById('randomNextBtn').addEventListener('click', pickNextRandomCard);
+
+        document.getElementById('randomSaveRecBtn').addEventListener('click', () => {
+          if (randomMode !== 'discover' || !currentRandomItem) return;
+          const added = addNewSite({
+            url: currentRandomItem.url,
+            title: currentRandomItem.title,
+            category: currentRandomItem.category,
+            note: currentRandomItem.description
+          });
+          if (added) {
+            showToast(`"${added.title}" vitrine eklendi`);
+            pickNextRandomCard();
+          }
+        });
+
+        document.getElementById('randomVisitBtn').addEventListener('click', () => {
+          if (randomMode === 'archive' && currentRandomItem && currentRandomItem.id) {
+            updateSite(currentRandomItem.id, { visited: true });
+          }
+        });
+
+        // Arama Paleti Olayları
+        document.getElementById('commandSearchInput').addEventListener('input', (e) => {
+          searchSelectedIndex = 0;
+          renderSearchResults(e.target.value);
+        });
+
+        document.getElementById('commandSearchInput').addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (searchFilteredSites.length > 0) {
+              searchSelectedIndex = (searchSelectedIndex + 1) % searchFilteredSites.length;
+              renderSearchResults(e.target.value);
+            }
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (searchFilteredSites.length > 0) {
+              searchSelectedIndex = (searchSelectedIndex - 1 + searchFilteredSites.length) % searchFilteredSites.length;
+              renderSearchResults(e.target.value);
+            }
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const chosen = searchFilteredSites[searchSelectedIndex];
+            if (!chosen) return;
+            closeModal('searchModal');
+            if (e.shiftKey) {
+              updateSite(chosen.id, { visited: true });
+              window.open(chosen.url, '_blank', 'noopener,noreferrer');
+            } else {
+              openDetailModal(chosen.id);
+            }
+          }
+        });
+
+        document.getElementById('commandSearchResults').addEventListener('click', (e) => {
+          const row = e.target.closest('[data-search-index]');
+          if (!row) return;
+          const idx = Number(row.getAttribute('data-search-index'));
+          const chosen = searchFilteredSites[idx];
+          if (chosen) {
+            closeModal('searchModal');
+            openDetailModal(chosen.id);
+          }
+        });
+
+        // Ayarlar Sekmeleri
+        document.getElementById('tabCloudToolsBtn').addEventListener('click', () => switchToolsTab('cloud'));
+        document.getElementById('tabShareToolsBtn').addEventListener('click', () => switchToolsTab('share'));
+        document.getElementById('tabHealthToolsBtn').addEventListener('click', () => switchToolsTab('health'));
+
+        // Supabase Ayar Butonları
+        document.getElementById('copySqlBtn').addEventListener('click', () => {
+          copyToClipboard(SUPABASE_SCHEMA_SQL, 'Güncel SQL kodu panoya kopyalandı');
+        });
+
+        document.getElementById('sbConnectBtn').addEventListener('click', () => {
+          connectAndSyncSupabase(
+            document.getElementById('sbUrlInput').value,
+            document.getElementById('sbKeyInput').value,
+            document.getElementById('sbCollectionInput').value,
+            true
+          );
+        });
+
+        document.getElementById('sbSyncNowBtn').addEventListener('click', () => {
+          syncWithSupabase(true);
+        });
+
+        document.getElementById('sbDisconnectBtn').addEventListener('click', disconnectSupabase);
+
+        // Bookmarklet & Paylaşım Testi
+        document.getElementById('copyBookmarkletBtn').addEventListener('click', () => {
+          const code = setupBookmarkletLink();
+          copyToClipboard(code, 'Bookmarklet kodu kopyalandı');
+        });
+
+        document.getElementById('runTestShareBtn').addEventListener('click', () => {
+          const raw = document.getElementById('testShareInput').value;
+          const extracted = extractUrlFromText(raw);
+          if (!extracted) {
+            showToast('Metin içinde geçerli bir link bulunamadı');
+            return;
+          }
+          closeModal('toolsModal');
+          openAddModalWithPrefill(extracted);
+        });
+
+        // Ölü Link Tarayıcı & Yedekleme
+        document.getElementById('scanDeadLinksBtn').addEventListener('click', runDeadLinkScanner);
+
+        document.getElementById('deadLinksResults').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-remove-dead-id]');
+          if (!btn) return;
+          const id = btn.getAttribute('data-remove-dead-id');
+          sites = sites.filter((s) => String(s.id) !== String(id));
+          saveLocalSites();
+          deleteSiteFromCloud(id);
+          btn.closest('div').remove();
+          renderAll();
+          showToast('Ölü link kaldırıldı');
+        });
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(sites, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `vitrin-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('JSON yedeği indirildi');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const imported = JSON.parse(String(reader.result));
+              if (!Array.isArray(imported)) throw new Error('Geçersiz format');
+              const existingUrls = new Set(sites.map((s) => s.url.toLowerCase()));
+              let addedCount = 0;
+              imported.forEach((item) => {
+                const validUrl = normalizeUrl(item.url);
+                if (validUrl && !existingUrls.has(validUrl.toLowerCase())) {
+                  existingUrls.add(validUrl.toLowerCase());
+                  const siteObj = {
+                    id: item.id || 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    title: item.title || getDomain(validUrl),
+                    url: validUrl,
+                    domain: getDomain(validUrl),
+                    category: item.category || 'İlham',
+                    note: item.note || '',
+                    visited: Boolean(item.visited),
+                    pinned: Boolean(item.pinned),
+                    createdAt: Number(item.createdAt) || Date.now()
+                  };
+                  sites.unshift(siteObj);
+                  pushSiteToCloud(siteObj);
+                  addedCount++;
+                }
+              });
+              saveLocalSites();
+              renderAll();
+              showToast(`${addedCount} yeni site içe aktarıldı`);
+            } catch (_) {
+              showToast('JSON dosyası okunamadı');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('importBookmarksHtmlInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parser = new DOMParser();
+              const doc = parser.parseFromString(String(reader.result), 'text/html');
+              const anchors = Array.from(doc.querySelectorAll('a[href]'));
+              const existingUrls = new Set(sites.map((s) => s.url.toLowerCase()));
+              let addedCount = 0;
+
+              anchors.forEach((a) => {
+                const validUrl = normalizeUrl(a.getAttribute('href'));
+                if (validUrl && !existingUrls.has(validUrl.toLowerCase())) {
+                  existingUrls.add(validUrl.toLowerCase());
+                  const titleText = (a.textContent || '').trim() || getDomain(validUrl);
+                  const siteObj = {
+                    id: 'bm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    title: titleText,
+                    url: validUrl,
+                    domain: getDomain(validUrl),
+                    category: guessCategoryFromText(titleText),
+                    note: '',
+                    visited: false,
+                    pinned: false,
+                    createdAt: Date.now() - addedCount
+                  };
+                  sites.unshift(siteObj);
+                  pushSiteToCloud(siteObj);
+                  addedCount++;
+                }
+              });
+
+              saveLocalSites();
+              renderAll();
+              showToast(`Tarayıcı yer imlerinden ${addedCount} site eklendi`);
+            } catch (_) {
+              showToast('Yer imi HTML dosyası okunamadı');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Modal Kapatma Butonları & Arka Plan Tıklaması
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            closeModal(btn.getAttribute('data-close-modal'));
+          });
+        });
+
+        ['addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].forEach((modalId) => {
+          const backdrop = document.getElementById(modalId);
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) {
+              closeModal(modalId);
+            }
+          });
+        });
+
+        // Global Klavye Kısayolları
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (isAnyModalOpen()) {
+              closeAllModals();
+            }
+            return;
+          }
+
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            openSearchPalette();
+            return;
+          }
+
+          const tag = document.activeElement && document.activeElement.tagName;
+          const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+          if (isTyping || isAnyModalOpen()) return;
+
+          if (e.key === '/') {
+            e.preventDefault();
+            openSearchPalette();
+          } else if (e.key.toLowerCase() === 'n') {
+            e.preventDefault();
+            openAddModalWithPrefill();
+          } else if (e.key.toLowerCase() === 'r') {
+            e.preventDefault();
+            openModal('randomModal');
+            pickNextRandomCard();
+          }
+        });
+      }
+
+      // -------------------------------------------------------------------
+      // 13. BAŞLATMA (INIT) & URL PAYLAŞIM PARAMETRELERİ
+      // -------------------------------------------------------------------
+      function handleIncomingUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        const addParam = params.get('add') || params.get('url') || params.get('text');
+        const titleParam = params.get('title') || '';
+
+        if (addParam) {
+          const extracted = extractUrlFromText(addParam);
+          if (extracted) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+            openAddModalWithPrefill(extracted, titleParam);
+          }
+        }
+      }
+
+      function init() {
+        loadLocalSites();
+        loadSupabaseConfig();
+        bindEvents();
+        setupBookmarkletLink();
+        renderAll();
+
+        if (supabaseConfig.url && supabaseConfig.anonKey) {
+          connectAndSyncSupabase(
+            supabaseConfig.url,
+            supabaseConfig.anonKey,
+            supabaseConfig.collectionKey || 'vitrin.start',
+            false
+          );
+        }
+
+        handleIncomingUrlParams();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
