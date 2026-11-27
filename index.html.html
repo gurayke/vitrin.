@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="vitrin." />
   <title>vitrin. — Minimalist Web Keşif Arşivi</title>
 
-  <!-- Supabase JS v2 SDK (Bulut Senkronizasyonu için) -->
+  <!-- Supabase JS v2 SDK (Kullanıcı Hesapları & Bulut Eşitleme için) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -78,15 +78,6 @@
       scrollbar-width: none;
     }
 
-    /* Görsel Yükleme Shimmer Efekti */
-    @keyframes subtlePulse {
-      0%, 100% { opacity: 0.4; }
-      50% { opacity: 0.85; }
-    }
-    .skeleton-pulse {
-      animation: subtlePulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-
     /* Modal Açılış Geçişi */
     @keyframes modalFadeIn {
       from {
@@ -106,57 +97,57 @@
 <body class="min-h-screen flex flex-col selection:bg-zinc-200 selection:text-zinc-950">
 
   <!-- ===================================================================== -->
-  <!-- ANA KONTEYNER (max-w-7xl mx-auto px-6 py-8)                           -->
+  <!-- ANA KONTEYNER                                                         -->
   <!-- ===================================================================== -->
   <div class="w-full max-w-7xl mx-auto px-5 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col">
 
     <!-- ÜST BAŞLIK ÇUBUĞU (Top Header) -->
-    <header class="flex items-center justify-between gap-4 pb-6 border-b border-[#1E1E22]">
-      <!-- Sol: Minimal Logo, Bulut Durum Noktası & Site Sayacı -->
-      <div class="flex items-center gap-3">
+    <header class="flex items-center justify-between gap-3 pb-6 border-b border-[#1E1E22]">
+      <!-- Sol: Minimal Logo & Site Sayacı -->
+      <div class="flex items-center gap-3 min-w-0">
         <button
           id="logoResetBtn"
           type="button"
-          class="text-[20px] font-semibold tracking-tight text-[#F4F4F5] hover:opacity-80 transition-opacity focus:outline-none"
+          class="text-[20px] font-semibold tracking-tight text-[#F4F4F5] hover:opacity-80 transition-opacity focus:outline-none shrink-0"
           title="Tüm vitrini göster"
         >
           vitrin<span class="text-zinc-400">.</span>
         </button>
 
-        <!-- Canlı Senkronizasyon & Site Sayacı Göstergesi -->
+        <!-- Canlı Durum & Site Sayacı Göstergesi -->
         <button
           id="headerStatusTrigger"
           type="button"
-          class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] text-[11px] font-mono text-[#71717A] hover:text-[#A1A1AA] transition-colors"
-          title="Bulut Eşitleme Durumu: Yalnızca Yerel"
+          class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] text-[11px] font-mono text-[#71717A] hover:text-[#A1A1AA] transition-colors truncate"
+          title="Bulut ve Hesap Durumu"
         >
-          <span id="cloudStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#52525B] transition-colors"></span>
+          <span id="cloudStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#52525B] shrink-0 transition-colors"></span>
           <span id="headerSiteCount">6 site</span>
         </button>
       </div>
 
-      <!-- Sağ: Minimal Aksiyon Tetikleyicileri & Klavye Kısayol İpuçları -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
+      <!-- Sağ: Minimal Aksiyon Tetikleyicileri & Kullanıcı Hesabı -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <!-- Ara Butonu ("/") -->
         <button
           id="openSearchBtn"
           type="button"
-          class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+          class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
           title="Hızlı Arama (/)"
         >
           <svg class="w-3.5 h-3.5 text-[#71717A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <span>Ara</span>
-          <kbd class="hidden sm:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0A0A0B] border border-[#1E1E22] text-[#71717A]">/</kbd>
+          <span class="hidden md:inline">Ara</span>
+          <kbd class="hidden lg:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0A0A0B] border border-[#1E1E22] text-[#71717A]">/</kbd>
         </button>
 
         <!-- Rastgele Keşif Butonu ("R") -->
         <button
           id="openRandomBtn"
           type="button"
-          class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#F4F4F5] transition-colors"
+          class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#F4F4F5] transition-colors"
           title="Rastgele Keşfet (R)"
         >
           <svg class="w-3.5 h-3.5 text-[#A1A1AA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -166,27 +157,41 @@
             <line x1="15" y1="15" x2="21" y2="21"></line>
             <line x1="4" y1="4" x2="9" y2="9"></line>
           </svg>
-          <span class="hidden sm:inline">Rastgele</span>
-          <kbd class="hidden md:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0A0A0B] border border-[#1E1E22] text-[#71717A]">R</kbd>
+          <span class="hidden md:inline">Rastgele</span>
+          <kbd class="hidden lg:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0A0A0B] border border-[#1E1E22] text-[#71717A]">R</kbd>
         </button>
 
         <!-- Birincil "+ Ekle" Butonu ("N") -->
         <button
           id="openAddBtn"
           type="button"
-          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors"
+          class="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors"
           title="Yeni Site Ekle (N)"
         >
           <span>+ Ekle</span>
-          <kbd class="hidden sm:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/10 text-[#3F3F46]">N</kbd>
+          <kbd class="hidden lg:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/10 text-[#3F3F46]">N</kbd>
         </button>
 
-        <!-- Ayarlar & Bulut Eşitleme Butonu ("⚙") -->
+        <!-- Kullanıcı Hesabı Butonu (Giriş Yap / @kullaniciadi) -->
+        <button
+          id="openAuthBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[13px] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors max-w-[140px]"
+          title="Hesap & Cihaz Eşitleme"
+        >
+          <svg id="authUserIcon" class="w-3.5 h-3.5 text-[#71717A] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span id="authBtnLabel" class="truncate">Giriş Yap</span>
+        </button>
+
+        <!-- Ayarlar Butonu ("⚙") -->
         <button
           id="openToolsBtn"
           type="button"
-          class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
-          title="Ayarlar, Bulut Eşitleme & Yedek"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors shrink-0"
+          title="Ayarlar, Sunucu & Yedek"
           aria-label="Ayarlar"
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -197,12 +202,12 @@
       </div>
     </header>
 
-    <!-- FİLTRE SATIRI (Tümü, Kategoriler, İncelenmedi + Canlı Sayaç) -->
+    <!-- FİLTRE SATIRI -->
     <nav id="filterBar" aria-label="Vitrin Filtreleri" class="py-5 flex items-center gap-2 overflow-x-auto no-scrollbar">
       <!-- JS ile dinamik oluşturulacak -->
     </nav>
 
-    <!-- ANA 3 SÜTUNLU DUYARLI IZGARA (grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7) -->
+    <!-- ANA 3 SÜTUNLU DUYARLI IZGARA -->
     <main class="flex-1 pt-2 pb-12">
       <section
         id="sitesGrid"
@@ -240,7 +245,150 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 1: YENİ SİTE EKLE ("+ Ekle" / "N") — OTOMATİK METADATA ÇEKME    -->
+  <!-- MODAL 1: KULLANICI HESABI (GİRİŞ YAP / HESAP OLUŞTUR / PROFİL)        -->
+  <!-- ===================================================================== -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="authModalHeading">
+    <div class="animate-modal w-full max-w-[440px] bg-[#111113] border border-[#1E1E22] rounded-xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="authModalHeading" class="text-[16px] font-semibold text-[#F4F4F5] tracking-tight">Hesap</h2>
+        <button type="button" data-close-modal="authModal" class="text-[#71717A] hover:text-[#F4F4F5] p-1.5 rounded-lg transition-colors" aria-label="Kapat">
+          ✕
+        </button>
+      </div>
+
+      <!-- DURUM A: GİRİŞ YAPMAMIŞ KULLANICI FORMU -->
+      <div id="authGuestView" class="space-y-4">
+        <p class="text-[12px] text-[#71717A] leading-relaxed">
+          Hesap oluşturduğunda telefonundan veya bilgisayarından yalnızca <span class="text-[#D4D4D8]">e-posta ve şifrenle</span> girip kendi vitrinine ulaşabilirsin.
+        </p>
+
+        <!-- Sunucu Anahtarı Henüz Girilmemişse Uyarı -->
+        <div id="authNoBackendNotice" class="hidden p-3.5 rounded-lg bg-[#0A0A0B] border border-[#27272A] space-y-2.5">
+          <p class="text-[12px] text-[#A1A1AA] leading-relaxed">
+            Kullanıcı hesaplarını etkinleştirmek için önce <span class="text-[#F4F4F5]">Ayarlar → Bulut & Sunucu</span> kısmından Supabase anahtarını bir kez tanımlamalısın.
+          </p>
+          <button
+            id="authOpenSettingsBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[12px] font-medium transition-colors"
+          >
+            Sunucu Ayarlarını Aç →
+          </button>
+        </div>
+
+        <!-- Giriş / Kayıt Sekme Anahtarı -->
+        <div class="grid grid-cols-2 p-1 rounded-lg bg-[#0A0A0B] border border-[#1E1E22]" role="tablist">
+          <button
+            id="authTabLoginBtn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="py-1.5 rounded-md text-[12px] font-medium bg-[#1E1E22] text-[#F4F4F5] transition-colors"
+          >
+            Giriş Yap
+          </button>
+          <button
+            id="authTabSignupBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="py-1.5 rounded-md text-[12px] font-medium text-[#71717A] hover:text-[#F4F4F5] transition-colors"
+          >
+            Hesap Oluştur
+          </button>
+        </div>
+
+        <form id="authForm" class="space-y-3.5" novalidate>
+          <!-- Kullanıcı Adı (Sadece Hesap Oluştur sekmesinde görünür) -->
+          <div id="authUsernameField" class="hidden">
+            <label for="authUsernameInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1">Kullanıcı Adı</label>
+            <input
+              id="authUsernameInput"
+              type="text"
+              autocomplete="username"
+              placeholder="ör. yoldas"
+              class="w-full bg-[#0A0A0B] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+            />
+          </div>
+
+          <div>
+            <label for="authEmailInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1">E-posta</label>
+            <input
+              id="authEmailInput"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="ornek@eposta.com"
+              class="w-full bg-[#0A0A0B] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+            />
+          </div>
+
+          <div>
+            <label for="authPasswordInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1">Şifre</label>
+            <input
+              id="authPasswordInput"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="En az 6 karakter"
+              class="w-full bg-[#0A0A0B] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
+            />
+          </div>
+
+          <p id="authFeedbackText" class="hidden text-[12px] leading-relaxed"></p>
+
+          <button
+            id="authSubmitBtn"
+            type="submit"
+            class="w-full py-2.5 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[13px] font-medium transition-colors"
+          >
+            Giriş Yap
+          </button>
+        </form>
+      </div>
+
+      <!-- DURUM B: GİRİŞ YAPMIŞ KULLANICI PROFİLİ -->
+      <div id="authLoggedInView" class="hidden space-y-4">
+        <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div id="profileDisplayName" class="text-[15px] font-semibold text-[#F4F4F5] truncate">@kullanici</div>
+              <div id="profileEmailText" class="text-[12px] font-mono text-[#71717A] truncate">ornek@eposta.com</div>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-mono text-emerald-400 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>Aktif</span>
+            </span>
+          </div>
+
+          <p id="profileSyncNote" class="text-[12px] text-[#71717A] pt-1 border-t border-[#1E1E22]">
+            Tüm sitelerin bu hesaba bağlı olarak bulutta güvenle saklanıyor.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2.5 pt-1">
+          <button
+            id="profileSyncNowBtn"
+            type="button"
+            class="px-4 py-2 rounded-lg bg-[#0A0A0B] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#F4F4F5] transition-colors"
+          >
+            Şimdi Eşitle
+          </button>
+
+          <button
+            id="authSignOutBtn"
+            type="button"
+            class="px-4 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[12px] font-medium transition-colors"
+          >
+            Çıkış Yap
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: YENİ SİTE EKLE ("+ Ekle" / "N") — OTOMATİK ÖNİZLEME & BİLGİ  -->
   <!-- ===================================================================== -->
   <div id="addModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="addModalHeading">
     <div class="animate-modal w-full max-w-[520px] bg-[#111113] border border-[#1E1E22] rounded-xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -272,7 +420,7 @@
             <img id="addPreviewImg" src="" alt="Önizleme" class="w-full h-full object-cover object-top" />
             <div id="metaFetchBadge" class="hidden absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0A0A0B]/90 border border-[#27272A] text-[11px] font-mono text-[#A1A1AA]">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-              <span>Bilgiler çekiliyor...</span>
+              <span>Bilgiler ve kapak çekiliyor...</span>
             </div>
           </div>
           <div class="px-3 py-2 border-t border-[#1E1E22] flex items-center gap-2 text-[11px] font-mono text-[#71717A]">
@@ -307,7 +455,7 @@
           <datalist id="categorySuggestions"></datalist>
         </div>
 
-        <!-- Tek Satırlık Kişisel Not + Otomatik Açıklama Önerisi -->
+        <!-- Tek Satırlık Kişisel Not -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label for="addNoteInput" class="text-[12px] font-medium text-[#A1A1AA]">Kişisel Not <span class="text-[#52525B] font-normal">(İsteğe bağlı)</span></label>
@@ -348,7 +496,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 2: KOMUT ARAMA PALETİ ("/" veya "Cmd/Ctrl+K")                   -->
+  <!-- MODAL 3: KOMUT ARAMA PALETİ ("/" veya "Cmd/Ctrl+K")                   -->
   <!-- ===================================================================== -->
   <div id="searchModal" class="hidden fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Hızlı Arama">
     <div class="animate-modal w-full max-w-[580px] bg-[#111113] border border-[#1E1E22] rounded-xl overflow-hidden shadow-2xl">
@@ -379,7 +527,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 3: RASTGELE KEŞİF & ÖNERİ MODU ("Rastgele" / "R")               -->
+  <!-- MODAL 4: RASTGELE KEŞİF & ÖNERİ MODU ("Rastgele" / "R")               -->
   <!-- ===================================================================== -->
   <div id="randomModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="randomCardTitle">
     <div class="animate-modal w-full max-w-[580px] bg-[#111113] border border-[#1E1E22] rounded-xl overflow-hidden shadow-2xl">
@@ -466,7 +614,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 4: KART DETAY & HIZLI DÜZENLEME MODALI                          -->
+  <!-- MODAL 5: KART DETAY & HIZLI DÜZENLEME MODALI                          -->
   <!-- ===================================================================== -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Site Detayı">
     <div class="animate-modal w-full max-w-[580px] bg-[#111113] border border-[#1E1E22] rounded-xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
@@ -502,9 +650,25 @@
 
       <!-- Kaydırılabilir İçerik -->
       <div class="overflow-y-auto">
-        <a id="detailPreviewLink" href="#" target="_blank" rel="noopener noreferrer" class="block aspect-[16/10] w-full bg-[#0A0A0B] overflow-hidden border-b border-[#1E1E22] group">
-          <img id="detailPreviewImg" src="" alt="" class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]" />
-        </a>
+        <div class="relative aspect-[16/10] w-full bg-[#0A0A0B] overflow-hidden border-b border-[#1E1E22] group">
+          <a id="detailPreviewLink" href="#" target="_blank" rel="noopener noreferrer" class="block w-full h-full">
+            <img id="detailPreviewImg" src="" alt="" class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]" />
+          </a>
+
+          <!-- Önizlemeyi Yenile Butonu -->
+          <button
+            id="detailRefreshPreviewBtn"
+            type="button"
+            class="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0A0A0B]/90 hover:bg-[#161619] border border-[#27272A] backdrop-blur-md text-[11px] font-mono text-[#D4D4D8] hover:text-white transition-colors"
+            title="Sitenin ekran görüntüsünü yeniden çek"
+          >
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span id="detailRefreshPreviewLabel">Önizlemeyi Yenile</span>
+          </button>
+        </div>
 
         <div class="p-6 space-y-5">
           <!-- Domain & Otomatik Kaydedildi Göstergesi -->
@@ -572,7 +736,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 5: AYARLAR — BULUT (SUPABASE), KISAYOL & BAKIM ("⚙")            -->
+  <!-- MODAL 6: AYARLAR — BULUT & SUNUCU, KISAYOL & BAKIM ("⚙")              -->
   <!-- ===================================================================== -->
   <div id="toolsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="toolsModalHeading">
     <div class="animate-modal w-full max-w-[620px] bg-[#111113] border border-[#1E1E22] rounded-xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
@@ -594,7 +758,7 @@
             aria-selected="true"
             class="pb-3 text-[13px] font-medium text-[#F4F4F5] border-b-2 border-[#F4F4F5] whitespace-nowrap transition-colors"
           >
-            Bulut (Supabase)
+            Bulut & Sunucu
           </button>
           <button
             id="tabShareToolsBtn"
@@ -620,21 +784,21 @@
       <!-- Sekme İçerikleri -->
       <div class="p-6 overflow-y-auto space-y-5">
 
-        <!-- SEKME 1: BULUT (SUPABASE) SENKRONİZASYONU -->
+        <!-- SEKME 1: BULUT & SUNUCU AYARLARI -->
         <div id="tabCloudPanel" class="space-y-4">
           <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] space-y-4">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <h3 class="text-[14px] font-medium text-[#F4F4F5]">Telefon ↔ Bilgisayar Bulut Eşitleme</h3>
+                <h3 class="text-[14px] font-medium text-[#F4F4F5]">Supabase Sunucu Bağlantısı</h3>
                 <p class="text-[12px] text-[#71717A] mt-0.5 leading-relaxed">
-                  Ücretsiz <span class="text-[#A1A1AA]">Supabase</span> projenin bilgilerini bir kez gir; giriş ekranı veya şifre olmadan tüm cihazların otomatik eşitlensin.
+                  Bilgilerini bir kez kaydet ve <strong class="text-[#D4D4D8]">Gömülü index.html İndir</strong> ile dosyana göm; artık hiçbir cihazda kod girmeden sadece e-posta & şifrenle giriş yapabilirsin.
                 </p>
               </div>
               <button
                 id="copySqlBtn"
                 type="button"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[11px] font-mono text-[#F4F4F5] transition-colors shrink-0"
-                title="Supabase SQL Editor için tablo oluşturma kodunu kopyala"
+                title="Supabase SQL Editor için kullanıcı tablosu kodunu kopyala"
               >
                 <span>SQL Kodunu Kopyala</span>
               </button>
@@ -644,7 +808,7 @@
             <div id="sbStatusBox" class="px-3.5 py-2.5 rounded-lg bg-[#111113] border border-[#1E1E22] flex items-center justify-between gap-2 text-[12px]">
               <div class="flex items-center gap-2 min-w-0">
                 <span id="sbStatusDot" class="w-2 h-2 rounded-full bg-[#52525B] shrink-0"></span>
-                <span id="sbStatusText" class="text-[#A1A1AA]">Bağlı değil — veriler yalnızca bu tarayıcıda tutuluyor.</span>
+                <span id="sbStatusText" class="text-[#A1A1AA]">Sunucu anahtarı henüz girilmedi.</span>
               </div>
               <span id="sbLastSyncText" class="text-[11px] font-mono text-[#52525B] shrink-0"></span>
             </div>
@@ -672,36 +836,25 @@
                   class="w-full bg-[#111113] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2 text-[12px] font-mono text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
                 />
               </div>
-
-              <div>
-                <label for="sbCollectionInput" class="block text-[12px] font-medium text-[#A1A1AA] mb-1">Koleksiyon Anahtarı <span class="text-[#52525B] font-normal">(Sana özel gizli parola)</span></label>
-                <input
-                  id="sbCollectionInput"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="ör. vitrin-ozel-arsiv"
-                  class="w-full bg-[#111113] border border-[#1E1E22] focus:border-[#3F3F46] rounded-lg px-3.5 py-2 text-[12px] font-mono text-[#F4F4F5] placeholder-[#52525B] focus:outline-none transition-colors"
-                />
-                <p class="text-[11px] text-[#52525B] mt-1">Hem telefonunda hem bilgisayarında aynı Koleksiyon Anahtarını yazdığında aynı vitrini görürsün.</p>
-              </div>
             </div>
 
             <!-- Eylem Butonları -->
             <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <button
                   id="sbConnectBtn"
                   type="button"
                   class="px-4 py-2 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#0A0A0B] text-[12px] font-medium transition-colors"
                 >
-                  Bağlan ve Eşitle
+                  Bağlantıyı Kaydet
                 </button>
                 <button
-                  id="sbSyncNowBtn"
+                  id="downloadEmbeddedHtmlBtn"
                   type="button"
-                  class="hidden px-3.5 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#1E1E22] hover:border-[#2E2E34] text-[12px] text-[#F4F4F5] transition-colors"
+                  class="px-3.5 py-2 rounded-lg bg-[#111113] hover:bg-[#161619] border border-[#2E2E34] text-[12px] text-[#F4F4F5] transition-colors"
+                  title="Sunucu anahtarını içine gömen hazır index.html dosyasını indir"
                 >
-                  Şimdi Eşitle
+                  Gömülü index.html İndir
                 </button>
               </div>
 
@@ -710,18 +863,18 @@
                 type="button"
                 class="hidden px-3 py-2 rounded-lg text-[12px] text-[#71717A] hover:text-rose-400 transition-colors"
               >
-                Bağlantıyı Kes
+                Temizle
               </button>
             </div>
           </div>
 
           <!-- 3 Adımlı Kısa Kurulum Rehberi -->
           <div class="px-4 py-3 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] text-[12px] text-[#71717A] space-y-1.5">
-            <p class="font-medium text-[#A1A1AA]">İlk Kurulum (1 Dakika):</p>
+            <p class="font-medium text-[#A1A1AA]">Tek Seferlik Kurulum:</p>
             <ol class="list-decimal list-inside space-y-1">
-              <li><span class="text-[#D4D4D8]">supabase.com</span> üzerinde ücretsiz yeni bir proje aç.</li>
-              <li>Sol menüden <span class="font-mono text-[#D4D4D8]">SQL Editor</span>'e gir, yukarıdaki <span class="text-[#D4D4D8]">SQL Kodunu Kopyala</span> düğmesiyle aldığın kodu yapıştırıp <span class="font-mono text-[#D4D4D8]">Run</span>'a bas.</li>
-              <li><span class="font-mono text-[#D4D4D8]">Project Settings → API</span> altındaki <span class="text-[#D4D4D8]">Project URL</span> ve <span class="text-[#D4D4D8]">anon public</span> anahtarını yukarı yapıştır.</li>
+              <li>Yukarıdaki <span class="text-[#D4D4D8]">SQL Kodunu Kopyala</span> düğmesine basıp Supabase <span class="font-mono text-[#D4D4D8]">SQL Editor</span>'de <span class="font-mono text-[#D4D4D8]">Run</span> yap.</li>
+              <li>Supabase'de <span class="font-mono text-[#D4D4D8]">Authentication → Providers → Email</span> içinden <span class="text-[#D4D4D8]">Confirm email</span> seçeneğini kapat.</li>
+              <li><span class="text-[#D4D4D8]">Gömülü index.html İndir</span> ile aldığın dosyayı GitHub/Vercel'e yükle; telefondan sadece giriş yap!</li>
             </ol>
           </div>
         </div>
@@ -761,7 +914,7 @@
           <div class="p-4 rounded-xl bg-[#0A0A0B] border border-[#1E1E22] space-y-3">
             <h3 class="text-[14px] font-medium text-[#F4F4F5]">2. Telefondan Instagram & X Paylaşımı</h3>
             <ol class="space-y-2 text-[12px] text-[#A1A1AA] list-decimal list-inside leading-relaxed">
-              <li>Canlı web adresini telefonunun tarayıcısında aç (<span class="font-mono text-[#F4F4F5]">Safari</span> veya <span class="font-mono text-[#F4F4F5]">Chrome</span>).</li>
+              <li>Canlı web adresini telefonunun tarayıcısında aç (<span class="font-mono text-[#F4F4F5]">Safari</span> veya <span class="font-mono text-[#F4F4F5]">Chrome</span>) ve hesabına giriş yap.</li>
               <li>Tarayıcı menüsünden <strong class="text-[#F4F4F5]">"Paylaş → Ana Ekrana Ekle"</strong> seçeneğiyle uygulama olarak kaydet.</li>
               <li>Instagram, X veya tarayıcıda beğendiğin bir içeriği <strong class="text-[#F4F4F5]">Paylaş</strong> dediğinde menüde <strong class="text-[#F4F4F5]">vitrin.</strong> görünecek; seçtiğin an yazı içindeki link otomatik ayıklanıp eklenecek.</li>
             </ol>
@@ -876,42 +1029,64 @@
     (function () {
       'use strict';
 
+      // "Gömülü index.html İndir" için sayfanın ilk temiz HTML halini sakla
+      const INITIAL_PAGE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
       // -------------------------------------------------------------------
-      // 1. SABİTLER VE VARSAYILAN VERİLER
+      // 1. GÖMÜLÜ SUNUCU AYARLARI & SABİTLER
       // -------------------------------------------------------------------
-      const STORAGE_KEY = 'vitrin_sites_v2';
-      const SUPABASE_CFG_KEY = 'vitrin_supabase_cfg_v1';
+      const EMBEDDED_SUPABASE_URL = 'https://beuzkxaeqlkhspkslogq.supabase.co';
+      const EMBEDDED_SUPABASE_ANON_KEY = '';
+
+      const STORAGE_KEY = 'vitrin_sites_v3';
+      const SUPABASE_CFG_KEY = 'vitrin_supabase_cfg_v2';
       const BASE_CATEGORIES = ['Tasarım', 'Yapay Zeka', 'Araçlar', 'İlham', 'İnteraktif'];
 
+      // Çok kullanıcılı Supabase Auth & RLS tablo kurulumu
       const SUPABASE_SCHEMA_SQL = [
-        '-- vitrin. Bulut Senkronizasyonu Tablo Kurulumu',
+        '-- vitrin. Çok Kullanıcılı Bulut Tablo Kurulumu',
         'create table if not exists public.vitrin_sites (',
         '  id text primary key,',
-        '  collection_key text not null,',
+        '  user_id uuid not null references auth.users(id) on delete cascade,',
         '  title text not null,',
         '  url text not null,',
         '  domain text not null,',
         "  category text not null default 'İlham',",
         "  note text default '',",
+        "  image_url text default '',",
         '  visited boolean not null default false,',
         '  pinned boolean not null default false,',
         '  created_at bigint not null',
         ');',
         '',
-        'create index if not exists idx_vitrin_sites_collection on public.vitrin_sites (collection_key);',
+        'alter table public.vitrin_sites add column if not exists user_id uuid references auth.users(id) on delete cascade;',
+        "alter table public.vitrin_sites add column if not exists image_url text default '';",
+        '',
+        'do $$',
+        'begin',
+        '  if exists (',
+        '    select 1 from information_schema.columns',
+        "    where table_schema = 'public' and table_name = 'vitrin_sites' and column_name = 'collection_key'",
+        '  ) then',
+        '    alter table public.vitrin_sites alter column collection_key drop not null;',
+        '  end if;',
+        'end $$;',
+        '',
+        'create index if not exists idx_vitrin_sites_user on public.vitrin_sites (user_id);',
         '',
         'grant usage on schema public to anon, authenticated;',
-        'grant all on table public.vitrin_sites to anon, authenticated;',
+        'grant all on table public.vitrin_sites to authenticated;',
         '',
         'alter table public.vitrin_sites enable row level security;',
         '',
         'drop policy if exists "vitrin_public_access" on public.vitrin_sites;',
-        'create policy "vitrin_public_access"',
+        'drop policy if exists "vitrin_user_own_data" on public.vitrin_sites;',
+        'create policy "vitrin_user_own_data"',
         '  on public.vitrin_sites',
         '  for all',
-        '  to anon, authenticated',
-        '  using (true)',
-        '  with check (true);',
+        '  to authenticated',
+        '  using (auth.uid() = user_id)',
+        '  with check (auth.uid() = user_id);',
         '',
         "notify pgrst, 'reload schema';"
       ].join('\n');
@@ -925,6 +1100,7 @@
           domain: 'godly.website',
           category: 'Tasarım',
           note: 'En iyi mikro etkileşimli ve tipografik web siteleri seçkisi.',
+          imageUrl: '',
           visited: true,
           pinned: true,
           createdAt: Date.now() - 1000 * 60 * 60 * 48
@@ -936,6 +1112,7 @@
           domain: 'neal.fun',
           category: 'İnteraktif',
           note: 'Derin deniz keşfi ve tarayıcı içi yaratıcı mini oyunlar.',
+          imageUrl: '',
           visited: false,
           pinned: false,
           createdAt: Date.now() - 1000 * 60 * 60 * 36
@@ -947,6 +1124,7 @@
           domain: 'poolsuite.net',
           category: 'İlham',
           note: 'Retro Mac OS arayüzlü yazlık internet radyosu.',
+          imageUrl: '',
           visited: true,
           pinned: false,
           createdAt: Date.now() - 1000 * 60 * 60 * 24
@@ -958,6 +1136,7 @@
           domain: 'perplexity.ai',
           category: 'Yapay Zeka',
           note: 'Kaynaklı, hızlı ve reklamsız yapay zeka araştırma motoru.',
+          imageUrl: '',
           visited: true,
           pinned: false,
           createdAt: Date.now() - 1000 * 60 * 60 * 12
@@ -969,6 +1148,7 @@
           domain: 'raycast.com',
           category: 'Araçlar',
           note: 'Klavye odaklı başlatıcı ve kusursuz ürün sayfası tasarımı.',
+          imageUrl: '',
           visited: false,
           pinned: false,
           createdAt: Date.now() - 1000 * 60 * 60 * 6
@@ -980,6 +1160,7 @@
           domain: 'are.na',
           category: 'İlham',
           note: 'Algoritmasız, sakin görsel araştırma ve ilham panoları.',
+          imageUrl: '',
           visited: true,
           pinned: false,
           createdAt: Date.now() - 1000 * 60 * 60 * 2
@@ -1022,23 +1203,25 @@
       let searchSelectedIndex = 0;
 
       // Rastgele & Keşif Durumu
-      let randomMode = 'archive'; // 'archive' | 'discover'
+      let randomMode = 'archive';
       let currentRandomItem = null;
       let lastRandomArchiveId = null;
       let lastRandomDiscoverUrl = null;
 
-      // Add Modal Metadata Durumu
+      // Add Modal Metadata & Kapak Görseli Durumu
       let metaFetchTimer = null;
       let currentFetchedDescription = '';
+      let currentFetchedImageUrl = '';
 
-      // Supabase Bulut Durumu
+      // Supabase & Kullanıcı Oturumu Durumu
       let supabaseClient = null;
-      let supabaseConfig = { url: '', anonKey: '', collectionKey: '' };
-      let cloudConnected = false;
+      let supabaseConfig = { url: EMBEDDED_SUPABASE_URL, anonKey: EMBEDDED_SUPABASE_ANON_KEY };
+      let currentUser = null;
+      let authMode = 'login'; // 'login' | 'signup'
       let activeSyncOps = 0;
 
       // -------------------------------------------------------------------
-      // 3. YARDIMCI FONKSİYONLAR
+      // 3. YARDIMCI FONKSİYONLAR & ÖNİZLEME ÇÖZÜMLEYİCİ
       // -------------------------------------------------------------------
       function extractUrlFromText(raw) {
         if (!raw || typeof raw !== 'string') return '';
@@ -1084,24 +1267,63 @@
         return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
       }
 
-      function getScreenshotUrl(url) {
-        return `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&meta=false&embed=screenshot.url`;
+      // Kayıtlı kalıcı görsel varsa onu kullan, yoksa yüksek çözünürlüklü anlık önizleme servisine yönlendir
+      function getSitePreviewSrc(site) {
+        if (site && site.imageUrl && /^https?:\/\//i.test(site.imageUrl)) {
+          return site.imageUrl;
+        }
+        const targetUrl = typeof site === 'string' ? site : (site && site.url) || '';
+        return `https://image.thum.io/get/width/900/crop/562/noanimate/${targetUrl}`;
       }
 
-      function buildFallbackPreviewSvg(domain) {
-        const safeDomain = String(domain || 'vitrin.app').slice(0, 32).replace(/[<>&'"]/g, '');
+      function buildFallbackPreviewSvg(domain, title = '') {
+        const safeDomain = String(domain || 'vitrin.app').slice(0, 34).replace(/[<>&'"]/g, '');
+        const safeTitle = String(title || '').slice(0, 40).replace(/[<>&'"]/g, '');
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
           <rect width="800" height="500" fill="#0D0D10"/>
-          <rect x="40" y="36" width="720" height="428" rx="14" fill="#111113" stroke="#1E1E22" stroke-width="2"/>
-          <line x1="40" y1="84" x2="760" y2="84" stroke="#1E1E22" stroke-width="2"/>
-          <circle cx="72" cy="60" r="5" fill="#27272A"/>
-          <circle cx="92" cy="60" r="5" fill="#27272A"/>
-          <circle cx="112" cy="60" r="5" fill="#27272A"/>
-          <rect x="148" y="48" width="280" height="24" rx="6" fill="#0A0A0B" stroke="#1E1E22"/>
-          <text x="400" y="275" text-anchor="middle" fill="#71717A" font-family="monospace" font-size="22">${safeDomain}</text>
-          <text x="400" y="308" text-anchor="middle" fill="#3F3F46" font-family="sans-serif" font-size="13">Önizleme oluşturulamadı · Ziyaret etmek için tıkla</text>
+          <rect x="36" y="32" width="728" height="436" rx="14" fill="#111113" stroke="#1E1E22" stroke-width="2"/>
+          <line x1="36" y1="80" x2="764" y2="80" stroke="#1E1E22" stroke-width="2"/>
+          <circle cx="68" cy="56" r="5" fill="#27272A"/>
+          <circle cx="88" cy="56" r="5" fill="#27272A"/>
+          <circle cx="108" cy="56" r="5" fill="#27272A"/>
+          <rect x="142" y="44" width="260" height="24" rx="6" fill="#0A0A0B" stroke="#1E1E22"/>
+          <text x="400" y="255" text-anchor="middle" fill="#E4E4E7" font-family="monospace" font-size="22" font-weight="600">${safeDomain}</text>
+          <text x="400" y="290" text-anchor="middle" fill="#71717A" font-family="sans-serif" font-size="14">${safeTitle || 'Siteyi yeni sekmede keşfetmek için tıkla'}</text>
         </svg>`;
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      // Microlink JSON API ile sitenin başlığını, özetini ve kalıcı ekran görüntüsünü (veya og:image) çeker
+      async function fetchSiteMetadataAndScreenshot(validUrl) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 9000);
+        try {
+          const res = await fetch(
+            `https://api.microlink.io/?url=${encodeURIComponent(validUrl)}&screenshot=true`,
+            { signal: controller.signal }
+          );
+          clearTimeout(timeoutId);
+          if (!res.ok) throw new Error('Metadata yanıtı başarısız');
+          const json = await res.json();
+          const data = json && json.data ? json.data : {};
+
+          // Kalıcı ekran görüntüsü veya yüksek çözünürlüklü og:image URL'sini seç
+          let resolvedImage = '';
+          if (data.screenshot && data.screenshot.url && !/generating/i.test(data.screenshot.url)) {
+            resolvedImage = data.screenshot.url;
+          } else if (data.image && data.image.url) {
+            resolvedImage = data.image.url;
+          }
+
+          return {
+            title: (data.title || '').trim(),
+            description: (data.description || '').trim(),
+            imageUrl: resolvedImage
+          };
+        } catch (_) {
+          clearTimeout(timeoutId);
+          return { title: '', description: '', imageUrl: '' };
+        }
       }
 
       function escapeHtml(str) {
@@ -1117,7 +1339,7 @@
         const lower = (text || '').toLowerCase();
         if (/\b(ai|gpt|llm|yapay zeka|model|neural|prompt|diffusion|machine learning)\b/.test(lower)) return 'Yapay Zeka';
         if (/\b(design|ui|ux|type|font|typography|gallery|minimal|portfolio|tasarım|grid|color)\b/.test(lower)) return 'Tasarım';
-        if (/\b(game|radio|sound|music|map|interactive|experiment|play|oyun|radyo)\b/.test(lower)) return 'İnteraktif';
+        if (/\b(game|radio|sound|music|map|interactive|experiment|play|oyun|radyo|city|cities)\b/.test(lower)) return 'İnteraktif';
         if (/\b(tool|editor|generator|app|cli|shortcut|api|converter|araç|dev)\b/.test(lower)) return 'Araçlar';
         return 'İlham';
       }
@@ -1160,7 +1382,7 @@
       }
 
       // -------------------------------------------------------------------
-      // 4. YEREL DEPOLAMA & SUPABASE BULUT EŞİTLEME
+      // 4. YEREL DEPOLAMA, SUPABASE AUTH & BULUT EŞİTLEME
       // -------------------------------------------------------------------
       function loadLocalSites() {
         try {
@@ -1184,19 +1406,23 @@
       }
 
       function loadSupabaseConfig() {
+        let storedUrl = '';
+        let storedKey = '';
         try {
           const raw = localStorage.getItem(SUPABASE_CFG_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
-              supabaseConfig = {
-                url: normalizeSupabaseUrl(parsed.url || ''),
-                anonKey: (parsed.anonKey || '').trim(),
-                collectionKey: (parsed.collectionKey || '').trim()
-              };
+              storedUrl = normalizeSupabaseUrl(parsed.url || '');
+              storedKey = (parsed.anonKey || '').trim();
             }
           }
         } catch (_) {}
+
+        supabaseConfig = {
+          url: storedUrl || normalizeSupabaseUrl(EMBEDDED_SUPABASE_URL),
+          anonKey: storedKey || (EMBEDDED_SUPABASE_ANON_KEY || '').trim()
+        };
       }
 
       function saveSupabaseConfig() {
@@ -1205,50 +1431,80 @@
         } catch (_) {}
       }
 
-      function setCloudStatus(state, message) {
+      function getUserDisplayName(user) {
+        if (!user) return 'Giriş Yap';
+        const metaName = user.user_metadata && user.user_metadata.username;
+        if (metaName && String(metaName).trim()) {
+          return '@' + String(metaName).trim().replace(/^@/, '');
+        }
+        if (user.email) {
+          return '@' + user.email.split('@')[0];
+        }
+        return '@hesabim';
+      }
+
+      function updateAuthAndCloudUI(state, customMessage) {
         const headerDot = document.getElementById('cloudStatusDot');
         const headerTrigger = document.getElementById('headerStatusTrigger');
+        const authBtnLabel = document.getElementById('authBtnLabel');
+        const authUserIcon = document.getElementById('authUserIcon');
         const modalDot = document.getElementById('sbStatusDot');
         const modalText = document.getElementById('sbStatusText');
-        const syncNowBtn = document.getElementById('sbSyncNowBtn');
         const disconnectBtn = document.getElementById('sbDisconnectBtn');
 
-        if (modalText && message) modalText.textContent = message;
+        // Üst Çubuk Kullanıcı Butonu
+        if (currentUser) {
+          authBtnLabel.textContent = getUserDisplayName(currentUser);
+          authUserIcon.setAttribute('class', 'w-3.5 h-3.5 text-emerald-400 shrink-0');
+        } else {
+          authBtnLabel.textContent = 'Giriş Yap';
+          authUserIcon.setAttribute('class', 'w-3.5 h-3.5 text-[#71717A] shrink-0');
+        }
 
-        if (state === 'connected') {
-          headerDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 transition-colors';
-          headerTrigger.title = `Bulut Eşitlendi (${supabaseConfig.collectionKey})`;
-          modalDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-          syncNowBtn.classList.remove('hidden');
+        // Ayarlar Modalı Sunucu Durumu
+        if (supabaseConfig.url && supabaseConfig.anonKey) {
           disconnectBtn.classList.remove('hidden');
+        } else {
+          disconnectBtn.classList.add('hidden');
+        }
+
+        if (modalText && customMessage) {
+          modalText.textContent = customMessage;
+        }
+
+        if (state === 'connected' && currentUser) {
+          headerDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 transition-colors';
+          headerTrigger.title = `Bulut Eşitlendi (${currentUser.email})`;
+          modalDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
         } else if (state === 'syncing') {
           headerDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse transition-colors';
           headerTrigger.title = 'Bulutla eşitleniyor...';
           modalDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        } else if (state === 'ready') {
+          headerDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 transition-colors';
+          headerTrigger.title = 'Sunucu hazır · Eşitlemek için giriş yap';
+          modalDot.className = 'w-2 h-2 rounded-full bg-sky-400 shrink-0';
         } else if (state === 'error') {
           headerDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400 transition-colors';
-          headerTrigger.title = message || 'Bulut bağlantı hatası';
+          headerTrigger.title = customMessage || 'Bulut bağlantı hatası';
           modalDot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
-          syncNowBtn.classList.remove('hidden');
-          disconnectBtn.classList.remove('hidden');
         } else {
           headerDot.className = 'w-1.5 h-1.5 rounded-full bg-[#52525B] transition-colors';
-          headerTrigger.title = 'Bulut Eşitleme Durumu: Yalnızca Yerel';
+          headerTrigger.title = 'Yalnızca Yerel Mod';
           modalDot.className = 'w-2 h-2 rounded-full bg-[#52525B] shrink-0';
-          syncNowBtn.classList.add('hidden');
-          disconnectBtn.classList.add('hidden');
         }
       }
 
       function siteToCloudRow(site) {
         return {
           id: String(site.id),
-          collection_key: supabaseConfig.collectionKey,
+          user_id: currentUser.id,
           title: site.title || site.domain,
           url: site.url,
           domain: site.domain || getDomain(site.url),
           category: site.category || 'İlham',
           note: site.note || '',
+          image_url: site.imageUrl || '',
           visited: Boolean(site.visited),
           pinned: Boolean(site.pinned),
           created_at: Number(site.createdAt) || Date.now()
@@ -1263,6 +1519,7 @@
           domain: row.domain || getDomain(row.url),
           category: row.category || 'İlham',
           note: row.note || '',
+          imageUrl: row.image_url || '',
           visited: Boolean(row.visited),
           pinned: Boolean(row.pinned),
           createdAt: Number(row.created_at) || Date.now()
@@ -1270,10 +1527,10 @@
       }
 
       async function pushSiteToCloud(site) {
-        if (!cloudConnected || !supabaseClient || !supabaseConfig.collectionKey) return;
+        if (!currentUser || !supabaseClient) return;
         try {
           activeSyncOps++;
-          setCloudStatus('syncing');
+          updateAuthAndCloudUI('syncing');
           const { error } = await supabaseClient
             .from('vitrin_sites')
             .upsert(siteToCloudRow(site), { onConflict: 'id' });
@@ -1282,41 +1539,41 @@
           console.error('Bulut kayıt hatası:', err);
         } finally {
           activeSyncOps = Math.max(0, activeSyncOps - 1);
-          if (activeSyncOps === 0 && cloudConnected) {
-            setCloudStatus('connected');
+          if (activeSyncOps === 0 && currentUser) {
+            updateAuthAndCloudUI('connected');
           }
         }
       }
 
       async function deleteSiteFromCloud(siteId) {
-        if (!cloudConnected || !supabaseClient || !supabaseConfig.collectionKey) return;
+        if (!currentUser || !supabaseClient) return;
         try {
           activeSyncOps++;
-          setCloudStatus('syncing');
+          updateAuthAndCloudUI('syncing');
           const { error } = await supabaseClient
             .from('vitrin_sites')
             .delete()
             .eq('id', String(siteId))
-            .eq('collection_key', supabaseConfig.collectionKey);
+            .eq('user_id', currentUser.id);
           if (error) throw error;
         } catch (err) {
           console.error('Bulut silme hatası:', err);
         } finally {
           activeSyncOps = Math.max(0, activeSyncOps - 1);
-          if (activeSyncOps === 0 && cloudConnected) {
-            setCloudStatus('connected');
+          if (activeSyncOps === 0 && currentUser) {
+            updateAuthAndCloudUI('connected');
           }
         }
       }
 
-      async function syncWithSupabase(showSuccessToast = false, retryCount = 0) {
-        if (!supabaseClient || !supabaseConfig.collectionKey) return false;
+      async function syncUserSitesWithCloud(showSuccessToast = false, retryCount = 0) {
+        if (!supabaseClient || !currentUser) return false;
         try {
-          setCloudStatus('syncing', 'Bulut verileri kontrol ediliyor...');
+          updateAuthAndCloudUI('syncing', 'Hesabındaki siteler eşitleniyor...');
           const { data, error } = await supabaseClient
             .from('vitrin_sites')
             .select('*')
-            .eq('collection_key', supabaseConfig.collectionKey)
+            .eq('user_id', currentUser.id)
             .order('created_at', { ascending: false });
 
           if (error) throw error;
@@ -1324,7 +1581,7 @@
           const cloudRows = Array.isArray(data) ? data : [];
           const cloudSites = cloudRows.map(cloudRowToSite);
 
-          // Yerelde olup bulutta henüz olmayan siteleri birleştir
+          // Kullanıcının giriş yapmadan önce yerelde eklediği siteleri hesabına aktar
           const cloudIds = new Set(cloudSites.map((s) => String(s.id)));
           const cloudUrls = new Set(cloudSites.map((s) => s.url.replace(/\/+$/, '').toLowerCase()));
           const localOnly = sites.filter((s) => {
@@ -1346,95 +1603,225 @@
           sites = merged;
           saveLocalSites();
 
-          cloudConnected = true;
           const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
           document.getElementById('sbLastSyncText').textContent = `Son: ${nowStr}`;
-          setCloudStatus('connected', `Bağlı · "${supabaseConfig.collectionKey}" koleksiyonu eşitlendi.`);
+          updateAuthAndCloudUI('connected', `Bağlı · ${getUserDisplayName(currentUser)} hesabı eşitlendi.`);
 
           renderAll();
           if (showSuccessToast) {
-            showToast(`Bulut eşitlendi (${sites.length} site)`);
+            showToast(`Vitrin eşitlendi (${sites.length} site)`);
           }
           return true;
         } catch (err) {
           const errCode = String((err && err.code) || '');
           const errMsg = String(err && (err.message || err.details || err));
 
-          // Supabase yeni tablo oluşturulduğunda şema önbelleği birkaç saniye gecikmeli yenilenebilir; 1 kez otomatik bekle ve tekrar dene
           if ((errCode === 'PGRST205' || errMsg.toLowerCase().includes('schema cache')) && retryCount < 1) {
-            setCloudStatus('syncing', 'Supabase tablo önbelleği yenileniyor, tekrar deneniyor...');
             await new Promise((r) => setTimeout(r, 2500));
-            return syncWithSupabase(showSuccessToast, retryCount + 1);
+            return syncUserSitesWithCloud(showSuccessToast, retryCount + 1);
           }
 
-          console.error('Supabase eşitleme hatası:', err);
-          cloudConnected = false;
-          activeSyncOps = 0;
-
-          if (errCode === 'PGRST205' || errMsg.toLowerCase().includes('schema cache')) {
-            setCloudStatus('error', 'Supabase önbelleği güncelleniyor: Güncel SQL kodunu çalıştırıp 5 sn sonra tekrar dene.');
-          } else if (errCode === '42501' || errMsg.toLowerCase().includes('permission denied')) {
-            setCloudStatus('error', 'Yetki hatası: Güncel SQL kodunu kopyalayıp Supabase SQL Editor\'de çalıştır.');
-          } else if (errCode === '42P01' || errMsg.toLowerCase().includes('does not exist')) {
-            setCloudStatus('error', 'Tablo bulunamadı: SQL kodunu bu Project URL\'ye ait Supabase projesinde çalıştırdığından emin ol.');
-          } else if (errMsg.toLowerCase().includes('secret api key')) {
-            setCloudStatus('error', 'Yanlış anahtar: "secret" yerine "anon / publishable" anahtarını girmelisin.');
+          console.error('Bulut eşitleme hatası:', err);
+          if (errCode === 'PGRST205' || errCode === '42P01' || errCode === '42501') {
+            updateAuthAndCloudUI('error', 'Tablo güncel değil: Ayarlar → SQL Kodunu Kopyala ile Supabase\'de Run yap.');
           } else {
-            setCloudStatus('error', `Bağlantı hatası (${errCode || 'API'}): ${errMsg}`);
-          }
-          if (showSuccessToast) {
-            showToast('Supabase bağlantısı kurulamadı');
+            updateAuthAndCloudUI('error', `Eşitleme hatası: ${errMsg}`);
           }
           return false;
         }
       }
 
-      async function connectAndSyncSupabase(url, anonKey, collectionKey, showFeedback = true) {
+      async function initSupabaseClient(url, anonKey, showFeedback = false) {
         const cleanUrl = normalizeSupabaseUrl(url);
         const cleanKey = (anonKey || '').trim();
-        const cleanCollection = (collectionKey || '').trim() || 'vitrin-ana';
-
-        if (!cleanUrl || !cleanKey) {
-          setCloudStatus('error', 'Lütfen Project URL ve Anon Public Key alanlarını doldur.');
-          return;
-        }
-
-        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-          setCloudStatus('error', 'Supabase kütüphanesi yüklenemedi, internet bağlantını kontrol et.');
-          return;
-        }
-
-        supabaseConfig = { url: cleanUrl, anonKey: cleanKey, collectionKey: cleanCollection };
-        saveSupabaseConfig();
 
         document.getElementById('sbUrlInput').value = cleanUrl;
         document.getElementById('sbKeyInput').value = cleanKey;
-        document.getElementById('sbCollectionInput').value = cleanCollection;
+
+        if (!cleanUrl || !cleanKey) {
+          supabaseClient = null;
+          currentUser = null;
+          updateAuthAndCloudUI('disconnected', 'Sunucu anahtarı henüz girilmedi — yerel modda çalışıyor.');
+          return false;
+        }
+
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          updateAuthAndCloudUI('error', 'Supabase kütüphanesi yüklenemedi.');
+          return false;
+        }
+
+        supabaseConfig = { url: cleanUrl, anonKey: cleanKey };
+        saveSupabaseConfig();
 
         try {
           supabaseClient = window.supabase.createClient(cleanUrl, cleanKey);
-          await syncWithSupabase(showFeedback);
+          const { data: sessionData, error: sessionErr } = await supabaseClient.auth.getSession();
+          if (sessionErr) throw sessionErr;
+
+          currentUser = sessionData && sessionData.session ? sessionData.session.user : null;
+
+          if (currentUser) {
+            await syncUserSitesWithCloud(showFeedback);
+          } else {
+            updateAuthAndCloudUI('ready', 'Sunucu hazır · Eşitlemek için sağ üstten Giriş Yap.');
+            if (showFeedback) {
+              showToast('Sunucu kaydedildi! Şimdi giriş yapabilirsin.');
+            }
+          }
+          return true;
         } catch (err) {
-          cloudConnected = false;
-          setCloudStatus('error', 'Geçersiz Supabase URL veya API anahtarı.');
+          supabaseClient = null;
+          currentUser = null;
+          updateAuthAndCloudUI('error', 'Geçersiz Supabase URL veya Anon Public Key.');
+          if (showFeedback) {
+            showToast('Sunucu bilgileri doğrulanamadı');
+          }
+          return false;
         }
       }
 
-      function disconnectSupabase() {
-        supabaseClient = null;
-        cloudConnected = false;
-        supabaseConfig = { url: '', anonKey: '', collectionKey: '' };
-        saveSupabaseConfig();
-        document.getElementById('sbUrlInput').value = '';
-        document.getElementById('sbKeyInput').value = '';
-        document.getElementById('sbCollectionInput').value = '';
-        document.getElementById('sbLastSyncText').textContent = '';
-        setCloudStatus('disconnected', 'Bağlantı kesildi — veriler yalnızca bu tarayıcıda tutuluyor.');
-        showToast('Bulut bağlantısı kesildi');
+      // -------------------------------------------------------------------
+      // 5. KULLANICI HESABI MODALİ (GİRİŞ / KAYIT / ÇIKIŞ)
+      // -------------------------------------------------------------------
+      function setAuthMode(mode) {
+        authMode = mode;
+        const loginBtn = document.getElementById('authTabLoginBtn');
+        const signupBtn = document.getElementById('authTabSignupBtn');
+        const usernameField = document.getElementById('authUsernameField');
+        const submitBtn = document.getElementById('authSubmitBtn');
+        const feedback = document.getElementById('authFeedbackText');
+
+        feedback.classList.add('hidden');
+
+        if (mode === 'login') {
+          loginBtn.className = 'py-1.5 rounded-md text-[12px] font-medium bg-[#1E1E22] text-[#F4F4F5] transition-colors';
+          signupBtn.className = 'py-1.5 rounded-md text-[12px] font-medium text-[#71717A] hover:text-[#F4F4F5] transition-colors';
+          usernameField.classList.add('hidden');
+          submitBtn.textContent = 'Giriş Yap';
+        } else {
+          signupBtn.className = 'py-1.5 rounded-md text-[12px] font-medium bg-[#1E1E22] text-[#F4F4F5] transition-colors';
+          loginBtn.className = 'py-1.5 rounded-md text-[12px] font-medium text-[#71717A] hover:text-[#F4F4F5] transition-colors';
+          usernameField.classList.remove('hidden');
+          submitBtn.textContent = 'Hesap Oluştur';
+        }
+      }
+
+      function openAuthModal() {
+        const guestView = document.getElementById('authGuestView');
+        const loggedInView = document.getElementById('authLoggedInView');
+        const noBackendNotice = document.getElementById('authNoBackendNotice');
+        const feedback = document.getElementById('authFeedbackText');
+
+        feedback.classList.add('hidden');
+
+        if (currentUser) {
+          guestView.classList.add('hidden');
+          loggedInView.classList.remove('hidden');
+          document.getElementById('profileDisplayName').textContent = getUserDisplayName(currentUser);
+          document.getElementById('profileEmailText').textContent = currentUser.email || '';
+        } else {
+          loggedInView.classList.add('hidden');
+          guestView.classList.remove('hidden');
+          noBackendNotice.classList.toggle('hidden', Boolean(supabaseClient));
+          setAuthMode(authMode);
+        }
+
+        openModal('authModal');
+      }
+
+      function translateAuthError(rawMsg) {
+        const lower = String(rawMsg || '').toLowerCase();
+        if (lower.includes('invalid login credentials')) return 'E-posta veya şifre hatalı.';
+        if (lower.includes('email not confirmed')) return 'E-posta onayı bekleniyor. Supabase Authentication → Providers → Email içinden "Confirm email" seçeneğini kapatabilirsin.';
+        if (lower.includes('user already registered')) return 'Bu e-posta adresi zaten kayıtlı. Giriş Yap sekmesini dene.';
+        if (lower.includes('password should be at least')) return 'Şifre en az 6 karakter olmalıdır.';
+        if (lower.includes('unable to validate email')) return 'Lütfen geçerli bir e-posta adresi gir.';
+        return rawMsg || 'İşlem tamamlanamadı.';
+      }
+
+      async function handleAuthSubmit(e) {
+        e.preventDefault();
+        const feedback = document.getElementById('authFeedbackText');
+        const submitBtn = document.getElementById('authSubmitBtn');
+
+        if (!supabaseClient) {
+          feedback.textContent = 'Önce Ayarlar → Bulut & Sunucu sekmesinden Supabase anahtarını kaydetmelisin.';
+          feedback.className = 'text-[12px] text-rose-400 leading-relaxed';
+          feedback.classList.remove('hidden');
+          return;
+        }
+
+        const email = document.getElementById('authEmailInput').value.trim();
+        const password = document.getElementById('authPasswordInput').value;
+        const username = document.getElementById('authUsernameInput').value.trim();
+
+        if (!email || !password) {
+          feedback.textContent = 'Lütfen e-posta ve şifre alanlarını doldur.';
+          feedback.className = 'text-[12px] text-rose-400 leading-relaxed';
+          feedback.classList.remove('hidden');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = authMode === 'login' ? 'Giriş yapılıyor...' : 'Hesap oluşturuluyor...';
+        feedback.classList.add('hidden');
+
+        try {
+          if (authMode === 'signup') {
+            const cleanUsername = username || email.split('@')[0];
+            const { data, error } = await supabaseClient.auth.signUp({
+              email,
+              password,
+              options: { data: { username: cleanUsername } }
+            });
+            if (error) throw error;
+
+            if (data && data.session && data.user) {
+              currentUser = data.user;
+              await syncUserSitesWithCloud(false);
+              closeModal('authModal');
+              showToast(`Hoş geldin ${getUserDisplayName(currentUser)}!`);
+            } else {
+              feedback.textContent = 'Hesabın oluşturuldu! Eğer e-posta onayı açıksa kutunu kontrol et veya Supabase ayarından "Confirm email" seçeneğini kapatıp giriş yap.';
+              feedback.className = 'text-[12px] text-emerald-400 leading-relaxed';
+              feedback.classList.remove('hidden');
+            }
+          } else {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+              email,
+              password
+            });
+            if (error) throw error;
+
+            currentUser = data.user;
+            await syncUserSitesWithCloud(false);
+            closeModal('authModal');
+            showToast(`Tekrar hoş geldin ${getUserDisplayName(currentUser)}`);
+          }
+        } catch (err) {
+          feedback.textContent = translateAuthError(err && err.message);
+          feedback.className = 'text-[12px] text-rose-400 leading-relaxed';
+          feedback.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = authMode === 'login' ? 'Giriş Yap' : 'Hesap Oluştur';
+        }
+      }
+
+      async function handleSignOut() {
+        if (supabaseClient) {
+          try {
+            await supabaseClient.auth.signOut();
+          } catch (_) {}
+        }
+        currentUser = null;
+        updateAuthAndCloudUI(supabaseClient ? 'ready' : 'disconnected', 'Oturum kapatıldı.');
+        closeModal('authModal');
+        showToast('Hesaptan çıkış yapıldı');
       }
 
       // -------------------------------------------------------------------
-      // 5. ARAYÜZ RENDER FONKSİYONLARI
+      // 6. ARAYÜZ RENDER FONKSİYONLARI
       // -------------------------------------------------------------------
       function renderFilterBar() {
         const bar = document.getElementById('filterBar');
@@ -1474,7 +1861,6 @@
           })
           .join('');
 
-        // Datalist önerilerini de güncelle
         const datalist = document.getElementById('categorySuggestions');
         if (datalist) {
           datalist.innerHTML = categories.map((c) => `<option value="${escapeHtml(c)}"></option>`).join('');
@@ -1489,7 +1875,6 @@
           list = list.filter((s) => s.category === activeFilter);
         }
 
-        // Sabitlenenler en üstte, ardından en yeni eklenenler
         list.sort((a, b) => {
           if (Boolean(a.pinned) !== Boolean(b.pinned)) {
             return a.pinned ? -1 : 1;
@@ -1504,7 +1889,6 @@
         const emptyState = document.getElementById('emptyState');
         const filtered = getFilteredSites();
 
-        // Sayaçları güncelle
         const unreadCount = sites.filter((s) => !s.visited).length;
         document.getElementById('headerSiteCount').textContent = `${sites.length} site`;
         document.getElementById('archiveStatsText').textContent = `${sites.length} site · ${unreadCount} incelenmedi`;
@@ -1521,8 +1905,8 @@
 
         grid.innerHTML = filtered
           .map((site) => {
-            const fallbackSvg = buildFallbackPreviewSvg(site.domain);
-            const screenshot = getScreenshotUrl(site.url);
+            const fallbackSvg = buildFallbackPreviewSvg(site.domain, site.title);
+            const previewSrc = getSitePreviewSrc(site);
             const favicon = getFaviconUrl(site.domain);
             const pinBtnVisibility = site.pinned
               ? 'opacity-100 bg-[#0A0A0B]/90 text-[#F4F4F5] border-[#3F3F46]'
@@ -1537,7 +1921,7 @@
                 <!-- 16:10 Önizleme Çerçevesi -->
                 <div class="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-[#111113] border border-[#1E1E22] group-hover:border-[#2E2E34] transition-colors">
                   <img
-                    src="${escapeHtml(screenshot)}"
+                    src="${escapeHtml(previewSrc)}"
                     alt="${escapeHtml(site.title)}"
                     loading="lazy"
                     onerror="this.onerror=null;this.src='${fallbackSvg}';"
@@ -1617,7 +2001,7 @@
       }
 
       // -------------------------------------------------------------------
-      // 6. MODAL YÖNETİMİ
+      // 7. MODAL YÖNETİMİ
       // -------------------------------------------------------------------
       function openModal(id) {
         const el = document.getElementById(id);
@@ -1632,22 +2016,23 @@
       }
 
       function closeAllModals() {
-        ['addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].forEach(closeModal);
+        ['authModal', 'addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].forEach(closeModal);
       }
 
       function isAnyModalOpen() {
-        return ['addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].some(
+        return ['authModal', 'addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].some(
           (id) => !document.getElementById(id).classList.contains('hidden')
         );
       }
 
       // -------------------------------------------------------------------
-      // 7. YENİ SİTE EKLEME & OTOMATİK METADATA ÇEKME
+      // 8. YENİ SİTE EKLEME & KALICI ÖNİZLEME ÇEKME
       // -------------------------------------------------------------------
       function openAddModalWithPrefill(prefillUrl = '', prefillTitle = '') {
         const form = document.getElementById('addSiteForm');
         form.reset();
         currentFetchedDescription = '';
+        currentFetchedImageUrl = '';
 
         document.getElementById('addUrlError').classList.add('hidden');
         document.getElementById('addPreviewWrapper').classList.add('hidden');
@@ -1675,48 +2060,43 @@
         const titleInput = document.getElementById('addTitleInput');
         const categoryInput = document.getElementById('addCategoryInput');
         const descBtn = document.getElementById('applyMetaDescBtn');
+        const previewImg = document.getElementById('addPreviewImg');
 
         badge.classList.remove('hidden');
 
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 7000);
-          const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(validUrl)}`, {
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
+        const meta = await fetchSiteMetadataAndScreenshot(validUrl);
 
-          if (!res.ok) throw new Error('Metadata yanıtı başarısız');
-          const json = await res.json();
-          const data = json && json.data ? json.data : {};
-
-          if (data.title && !titleInput.value.trim()) {
-            titleInput.value = data.title.trim();
-          }
-
-          if (data.description) {
-            currentFetchedDescription = data.description.trim();
-            descBtn.classList.remove('hidden');
-          }
-
-          if (!categoryInput.value.trim()) {
-            categoryInput.value = guessCategoryFromText(`${data.title || ''} ${data.description || ''} ${domain}`);
-          }
-        } catch (_) {
-          if (!titleInput.value.trim()) {
-            const cleanName = domain.split('.')[0];
-            titleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
-          }
-          if (!categoryInput.value.trim()) {
-            categoryInput.value = guessCategoryFromText(domain);
-          }
-        } finally {
-          badge.classList.add('hidden');
+        if (meta.title && !titleInput.value.trim()) {
+          titleInput.value = meta.title;
+        } else if (!titleInput.value.trim()) {
+          const cleanName = domain.split('.')[0];
+          titleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
         }
+
+        if (meta.description) {
+          currentFetchedDescription = meta.description;
+          descBtn.classList.remove('hidden');
+        }
+
+        if (!categoryInput.value.trim()) {
+          categoryInput.value = guessCategoryFromText(`${meta.title} ${meta.description} ${domain}`);
+        }
+
+        if (meta.imageUrl) {
+          currentFetchedImageUrl = meta.imageUrl;
+          previewImg.onerror = function () {
+            this.onerror = null;
+            this.src = buildFallbackPreviewSvg(domain, titleInput.value);
+          };
+          previewImg.src = meta.imageUrl;
+        }
+
+        badge.classList.add('hidden');
       }
 
       function handleAddUrlChange(rawVal) {
         clearTimeout(metaFetchTimer);
+        currentFetchedImageUrl = '';
         const validUrl = normalizeUrl(rawVal);
         const previewWrapper = document.getElementById('addPreviewWrapper');
 
@@ -1732,7 +2112,7 @@
           this.onerror = null;
           this.src = buildFallbackPreviewSvg(domain);
         };
-        previewImg.src = getScreenshotUrl(validUrl);
+        previewImg.src = getSitePreviewSrc(validUrl);
         document.getElementById('addPreviewFavicon').src = getFaviconUrl(domain);
         document.getElementById('addPreviewDomain').textContent = domain;
         previewWrapper.classList.remove('hidden');
@@ -1742,7 +2122,7 @@
         }, 350);
       }
 
-      function addNewSite({ url, title, category, note }) {
+      function addNewSite({ url, title, category, note, imageUrl }) {
         const validUrl = normalizeUrl(url);
         if (!validUrl) return null;
 
@@ -1754,6 +2134,7 @@
           domain,
           category: (category || '').trim() || 'İlham',
           note: (note || '').trim(),
+          imageUrl: (imageUrl || '').trim(),
           visited: false,
           pinned: false,
           createdAt: Date.now()
@@ -1767,21 +2148,21 @@
       }
 
       // -------------------------------------------------------------------
-      // 8. KART DETAY & DÜZENLEME MODALI
+      // 9. KART DETAY & ÖNİZLEME YENİLEME
       // -------------------------------------------------------------------
       function openDetailModal(siteId) {
         const site = sites.find((s) => String(s.id) === String(siteId));
         if (!site) return;
 
         currentDetailId = site.id;
-        const fallbackSvg = buildFallbackPreviewSvg(site.domain);
+        const fallbackSvg = buildFallbackPreviewSvg(site.domain, site.title);
 
         const img = document.getElementById('detailPreviewImg');
         img.onerror = function () {
           this.onerror = null;
           this.src = fallbackSvg;
         };
-        img.src = getScreenshotUrl(site.url);
+        img.src = getSitePreviewSrc(site);
 
         document.getElementById('detailPreviewLink').href = site.url;
         document.getElementById('detailVisitBtn').href = site.url;
@@ -1789,10 +2170,40 @@
         document.getElementById('detailDomainText').textContent = site.domain;
         document.getElementById('detailTitleInput').value = site.title;
         document.getElementById('detailNoteInput').value = site.note || '';
+        document.getElementById('detailRefreshPreviewLabel').textContent = 'Önizlemeyi Yenile';
 
         updateDetailHeaderButtons(site);
         renderDetailCategoryPills(site);
         openModal('detailModal');
+      }
+
+      async function refreshDetailSitePreview() {
+        if (!currentDetailId) return;
+        const site = sites.find((s) => String(s.id) === String(currentDetailId));
+        if (!site) return;
+
+        const btn = document.getElementById('detailRefreshPreviewBtn');
+        const label = document.getElementById('detailRefreshPreviewLabel');
+        btn.disabled = true;
+        label.textContent = 'Yenileniyor...';
+
+        const meta = await fetchSiteMetadataAndScreenshot(site.url);
+        const newImage = meta.imageUrl || `https://image.thum.io/get/width/900/crop/562/noanimate/${site.url}?t=${Date.now()}`;
+
+        const updated = updateSite(site.id, { imageUrl: newImage });
+        if (updated) {
+          const img = document.getElementById('detailPreviewImg');
+          img.onerror = function () {
+            this.onerror = null;
+            this.src = buildFallbackPreviewSvg(site.domain, site.title);
+          };
+          img.src = newImage;
+          flashDetailSaved();
+          showToast('Kapak önizlemesi güncellendi');
+        }
+
+        btn.disabled = false;
+        label.textContent = 'Önizlemeyi Yenile';
       }
 
       function updateDetailHeaderButtons(site) {
@@ -1856,7 +2267,7 @@
       }
 
       // -------------------------------------------------------------------
-      // 9. KOMUT ARAMA PALETİ ("/")
+      // 10. KOMUT ARAMA PALETİ ("/")
       // -------------------------------------------------------------------
       function openSearchPalette() {
         const input = document.getElementById('commandSearchInput');
@@ -1918,7 +2329,7 @@
       }
 
       // -------------------------------------------------------------------
-      // 10. RASTGELE KEŞİF & YENİ ÖNERİ MODU ("R")
+      // 11. RASTGELE KEŞİF & YENİ ÖNERİ MODU ("R")
       // -------------------------------------------------------------------
       function setRandomMode(mode) {
         randomMode = mode;
@@ -1962,6 +2373,7 @@
           currentRandomItem = chosen;
 
           renderRandomCard({
+            siteObj: chosen,
             url: chosen.url,
             domain: chosen.domain,
             category: chosen.category,
@@ -1969,7 +2381,6 @@
             description: chosen.note || `${chosen.domain} · Kişisel vitrin arşivinden`
           });
         } else {
-          // Yeni Keşfet Modu: Kullanıcının kategorilerine öncelik ver ve kayıtlıları hariç tut
           const savedDomains = new Set(sites.map((s) => s.domain.toLowerCase()));
           const userCategories = new Set(sites.map((s) => s.category));
 
@@ -2001,6 +2412,7 @@
           nextLabel.textContent = 'Başka Öner →';
 
           renderRandomCard({
+            siteObj: chosen,
             url: chosen.url,
             domain,
             category: chosen.category,
@@ -2010,14 +2422,14 @@
         }
       }
 
-      function renderRandomCard({ url, domain, category, title, description }) {
-        const fallbackSvg = buildFallbackPreviewSvg(domain);
+      function renderRandomCard({ siteObj, url, domain, category, title, description }) {
+        const fallbackSvg = buildFallbackPreviewSvg(domain, title);
         const img = document.getElementById('randomPreviewImg');
         img.onerror = function () {
           this.onerror = null;
           this.src = fallbackSvg;
         };
-        img.src = getScreenshotUrl(url);
+        img.src = getSitePreviewSrc(siteObj || url);
 
         document.getElementById('randomPreviewLink').href = url;
         document.getElementById('randomVisitBtn').href = url;
@@ -2029,7 +2441,7 @@
       }
 
       // -------------------------------------------------------------------
-      // 11. AYARLAR SEKMELERİ, BOOKMARKLET, ÖLÜ LİNK & YEDEKLEME
+      // 12. AYARLAR SEKMELERİ, GÖMÜLÜ HTML İNDİR, BOOKMARKLET & BAKIM
       // -------------------------------------------------------------------
       function switchToolsTab(tabName) {
         const tabs = [
@@ -2048,6 +2460,39 @@
             : 'pb-3 text-[13px] font-medium text-[#71717A] hover:text-[#F4F4F5] border-b-2 border-transparent whitespace-nowrap transition-colors';
           panel.classList.toggle('hidden', !isSelected);
         });
+      }
+
+      function downloadEmbeddedIndexHtml() {
+        const cleanUrl = normalizeSupabaseUrl(document.getElementById('sbUrlInput').value || supabaseConfig.url);
+        const cleanKey = (document.getElementById('sbKeyInput').value || supabaseConfig.anonKey || '').trim();
+
+        if (!cleanUrl || !cleanKey) {
+          showToast('Önce Project URL ve Anon Public Key alanlarını doldur');
+          return;
+        }
+
+        const escapedUrl = cleanUrl.replace(/'/g, "\\'");
+        const escapedKey = cleanKey.replace(/'/g, "\\'");
+
+        let outputHtml = INITIAL_PAGE_HTML;
+        outputHtml = outputHtml.replace(
+          /const EMBEDDED_SUPABASE_URL = '[^']*';/,
+          `const EMBEDDED_SUPABASE_URL = '${escapedUrl}';`
+        );
+        outputHtml = outputHtml.replace(
+          /const EMBEDDED_SUPABASE_ANON_KEY = '[^']*';/,
+          `const EMBEDDED_SUPABASE_ANON_KEY = '${escapedKey}';`
+        );
+
+        const blob = new Blob([outputHtml], { type: 'text/html;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = 'index.html';
+        a.click();
+        URL.revokeObjectURL(blobUrl);
+
+        showToast('Sunucu anahtarları gömülü index.html indirildi');
       }
 
       function setupBookmarkletLink() {
@@ -2134,7 +2579,7 @@
       }
 
       // -------------------------------------------------------------------
-      // 12. OLAY DİNLEYİCİLERİ (EVENT LISTENERS)
+      // 13. OLAY DİNLEYİCİLERİ (EVENT LISTENERS)
       // -------------------------------------------------------------------
       function bindEvents() {
         // Üst Çubuk Butonları
@@ -2144,10 +2589,15 @@
         });
 
         document.getElementById('headerStatusTrigger').addEventListener('click', () => {
-          switchToolsTab('cloud');
-          openModal('toolsModal');
+          if (supabaseClient && !currentUser) {
+            openAuthModal();
+          } else {
+            switchToolsTab('cloud');
+            openModal('toolsModal');
+          }
         });
 
+        document.getElementById('openAuthBtn').addEventListener('click', openAuthModal);
         document.getElementById('openSearchBtn').addEventListener('click', openSearchPalette);
 
         document.getElementById('openRandomBtn').addEventListener('click', () => {
@@ -2156,8 +2606,17 @@
         });
 
         document.getElementById('openAddBtn').addEventListener('click', () => openAddModalWithPrefill());
+        document.getElementById('openToolsBtn').addEventListener('click', () => openModal('toolsModal'));
 
-        document.getElementById('openToolsBtn').addEventListener('click', () => {
+        // Hesap Modalı Olayları
+        document.getElementById('authTabLoginBtn').addEventListener('click', () => setAuthMode('login'));
+        document.getElementById('authTabSignupBtn').addEventListener('click', () => setAuthMode('signup'));
+        document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+        document.getElementById('authSignOutBtn').addEventListener('click', handleSignOut);
+        document.getElementById('profileSyncNowBtn').addEventListener('click', () => syncUserSitesWithCloud(true));
+        document.getElementById('authOpenSettingsBtn').addEventListener('click', () => {
+          closeModal('authModal');
+          switchToolsTab('cloud');
           openModal('toolsModal');
         });
 
@@ -2174,7 +2633,7 @@
           renderAll();
         });
 
-        // Grid Kart Tıklamaları (Detay Aç, Pinle, Ziyaret Et)
+        // Grid Kart Tıklamaları
         document.getElementById('sitesGrid').addEventListener('click', (e) => {
           const pinBtn = e.target.closest('[data-action="pin"]');
           if (pinBtn) {
@@ -2228,7 +2687,8 @@
             url: validUrl,
             title: document.getElementById('addTitleInput').value,
             category: document.getElementById('addCategoryInput').value,
-            note: document.getElementById('addNoteInput').value
+            note: document.getElementById('addNoteInput').value,
+            imageUrl: currentFetchedImageUrl
           });
 
           if (created) {
@@ -2238,6 +2698,8 @@
         });
 
         // Detay Modal Olayları
+        document.getElementById('detailRefreshPreviewBtn').addEventListener('click', refreshDetailSitePreview);
+
         document.getElementById('detailTitleInput').addEventListener('input', (e) => {
           if (!currentDetailId) return;
           const val = e.target.value.trim();
@@ -2377,25 +2839,39 @@
         document.getElementById('tabShareToolsBtn').addEventListener('click', () => switchToolsTab('share'));
         document.getElementById('tabHealthToolsBtn').addEventListener('click', () => switchToolsTab('health'));
 
-        // Supabase Ayar Butonları
+        // Sunucu & Gömülü Dosya Butonları
         document.getElementById('copySqlBtn').addEventListener('click', () => {
-          copyToClipboard(SUPABASE_SCHEMA_SQL, 'Güncel SQL kodu panoya kopyalandı');
+          copyToClipboard(SUPABASE_SCHEMA_SQL, 'Çok kullanıcılı SQL kodu kopyalandı');
         });
 
-        document.getElementById('sbConnectBtn').addEventListener('click', () => {
-          connectAndSyncSupabase(
+        document.getElementById('sbConnectBtn').addEventListener('click', async () => {
+          const ok = await initSupabaseClient(
             document.getElementById('sbUrlInput').value,
             document.getElementById('sbKeyInput').value,
-            document.getElementById('sbCollectionInput').value,
             true
           );
+          if (ok && !currentUser) {
+            closeModal('toolsModal');
+            openAuthModal();
+          }
         });
 
-        document.getElementById('sbSyncNowBtn').addEventListener('click', () => {
-          syncWithSupabase(true);
-        });
+        document.getElementById('downloadEmbeddedHtmlBtn').addEventListener('click', downloadEmbeddedIndexHtml);
 
-        document.getElementById('sbDisconnectBtn').addEventListener('click', disconnectSupabase);
+        document.getElementById('sbDisconnectBtn').addEventListener('click', async () => {
+          if (supabaseClient && currentUser) {
+            try { await supabaseClient.auth.signOut(); } catch (_) {}
+          }
+          supabaseClient = null;
+          currentUser = null;
+          supabaseConfig = { url: EMBEDDED_SUPABASE_URL, anonKey: '' };
+          saveSupabaseConfig();
+          document.getElementById('sbUrlInput').value = EMBEDDED_SUPABASE_URL;
+          document.getElementById('sbKeyInput').value = '';
+          document.getElementById('sbLastSyncText').textContent = '';
+          updateAuthAndCloudUI('disconnected', 'Sunucu anahtarı temizlendi.');
+          showToast('Sunucu ayarları temizlendi');
+        });
 
         // Bookmarklet & Paylaşım Testi
         document.getElementById('copyBookmarkletBtn').addEventListener('click', () => {
@@ -2461,6 +2937,7 @@
                     domain: getDomain(validUrl),
                     category: item.category || 'İlham',
                     note: item.note || '',
+                    imageUrl: item.imageUrl || '',
                     visited: Boolean(item.visited),
                     pinned: Boolean(item.pinned),
                     createdAt: Number(item.createdAt) || Date.now()
@@ -2505,6 +2982,7 @@
                     domain: getDomain(validUrl),
                     category: guessCategoryFromText(titleText),
                     note: '',
+                    imageUrl: '',
                     visited: false,
                     pinned: false,
                     createdAt: Date.now() - addedCount
@@ -2533,7 +3011,7 @@
           });
         });
 
-        ['addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].forEach((modalId) => {
+        ['authModal', 'addModal', 'searchModal', 'randomModal', 'detailModal', 'toolsModal'].forEach((modalId) => {
           const backdrop = document.getElementById(modalId);
           backdrop.addEventListener('click', (e) => {
             if (e.target === backdrop) {
@@ -2576,7 +3054,7 @@
       }
 
       // -------------------------------------------------------------------
-      // 13. BAŞLATMA (INIT) & URL PAYLAŞIM PARAMETRELERİ
+      // 14. BAŞLATMA (INIT) & URL PAYLAŞIM PARAMETRELERİ
       // -------------------------------------------------------------------
       function handleIncomingUrlParams() {
         const params = new URLSearchParams(window.location.search);
@@ -2592,22 +3070,14 @@
         }
       }
 
-      function init() {
+      async function init() {
         loadLocalSites();
         loadSupabaseConfig();
         bindEvents();
         setupBookmarkletLink();
         renderAll();
 
-        if (supabaseConfig.url && supabaseConfig.anonKey) {
-          connectAndSyncSupabase(
-            supabaseConfig.url,
-            supabaseConfig.anonKey,
-            supabaseConfig.collectionKey || 'vitrin.start',
-            false
-          );
-        }
-
+        await initSupabaseClient(supabaseConfig.url, supabaseConfig.anonKey, false);
         handleIncomingUrlParams();
       }
 
